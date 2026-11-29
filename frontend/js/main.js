@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (errorBanner) errorBanner.hidden = true;
 
             try {
+                // Web Push: delete this browser's subscription while the session is still valid.
+                if (typeof stopPushForSignOut === 'function') await stopPushForSignOut();
                 const response = await fetch(`${API_BASE}/logout`, {method: 'POST'});
                 // The backend answers 204 No Content when the session has ended.
                 if (response.status !== 204) {

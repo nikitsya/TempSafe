@@ -1630,6 +1630,11 @@ input[aria-invalid="true"] {
     background: var(--normal);
 }
 
+/* Warning from Web Push while the tab is open; dark amber keeps white text readable */
+.popup-warning {
+    background: var(--warning);
+}
+
 .popup-offline {
     background: var(--grey);
 }

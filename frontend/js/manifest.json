@@ -1,0 +1,9 @@
+{
+  "name": "TempSafe",
+  "short_name": "TempSafe",
+  "start_url": "/pages/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#14233f"
+}
