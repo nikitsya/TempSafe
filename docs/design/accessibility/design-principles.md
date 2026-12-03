@@ -47,10 +47,8 @@ immediately and understood at a glance. For this reason, Principle 4 is the most
 2. The system changes the box status to **Alert**.
 3. The dashboard shows red colour, a warning icon and the text "Alert". The single-colour LED lights.
 4. A phone notification identifies the box, temperature and observation time when connectivity and permission are
-   available. Web Push is proposed and still needs browser/support testing; delivery is unavailable during a network
-   outage.
-5. If implemented, the Should Have buzzer sounds locally on Alert. Silencing it does not clear the LED or application
-   warning.
+   available. The user enables Web Push on the monitoring device in Settings.
+5. The passive buzzer sounds locally on Alert, even if the Pi loses its network connection.
 6. The paramedic notices the alert without reading long text.
 7. When there is time, the paramedic opens the dashboard and sees the current temperature in large numbers and its
    observation time. Estimated excursion start, duration and maximum-temperature summaries are required for FR-13.
@@ -60,8 +58,8 @@ immediately and understood at a glance. For this reason, Principle 4 is the most
 **How Principle 4 supports this use case**
 
 - If the alert used colour only, the paramedic could miss it in bright sunlight or if they have a colour vision
-  deficiency. Icon and text provide alternatives to colour. Phone notifications add another channel; a buzzer can add
-  sound if implemented (4a).
+  deficiency. Icon and text provide alternatives to colour. Phone notifications and the local buzzer add further
+  ways to notice the alert (4a).
 - High contrast and large numbers make the temperature readable outdoors and in a dark vehicle (4b, 4c).
 - A clear status name, "Alert", lets the paramedic tell a colleague exactly what is wrong (4d).
 

@@ -125,9 +125,10 @@ then publish a QoS 1, non-retained confirmation to `tempsafe/boxes/{box_id}/conf
 confirmation in `box_configuration.applied_profile_id`. NULL means no selection
 has been confirmed. Duplicate confirmations are idempotent. A late confirmation
 for a superseded selection cannot overwrite the latest confirmed selection.
-The [Pi publisher](../../device/mqtt_publisher.py) currently validates and saves the
-profile locally. Publishing the confirmation after a successful save, including
-when the selected profile is received again, remains a device integration step.
+The [Pi publisher](../../device/mqtt_publisher.py) retries a failed SQLite save
+before sending the confirmation. If the connection drops, it can queue the saved
+profile ID once subscriptions are ready again. Receiving the retained or periodically
+republished profile triggers a fresh confirmation, including after a publisher restart.
 
 ### Configuration rollout
 

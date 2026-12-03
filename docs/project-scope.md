@@ -7,15 +7,15 @@ temperature limit.
 The current prototype is tested on a bench without medicines; ambulance use is a future context.
 
 The project focuses on reducing unnecessary manual temperature checks by providing automatic monitoring, local LED
-feedback, planned phone notifications and a record of temperature observations. Estimated excursion
+feedback, optional browser notifications and a record of temperature observations. Estimated excursion
 summaries (FR-13) are Must Have; audible buzzer feedback remains Should Have.
 The [8 November priority review](requirements/moscow-prioritisation.md) records the earlier baseline.
 
 ## Application platform
 
-TempSafe will be a responsive web application with a Python/FastAPI backend and an HTML, CSS and JavaScript frontend.
-Planned Progressive Web App (PWA) support would let users add a home-screen icon and open the same web application
-in a standalone window on supported phones. PWA installation and Web Push require browser/platform testing.
+TempSafe is a responsive web application with a FastAPI backend and an HTML, CSS and JavaScript frontend.
+Its web app manifest defines the home-screen icon and standalone display mode. Users enable Web Push in
+Settings. On supported iPhones and iPads they first add TempSafe to the Home Screen.
 A separate native mobile application is a Could Have follow-up, subject to a team decision.
 
 ## Included in the Project
@@ -31,8 +31,9 @@ A separate native mobile application is a Could Have follow-up, subject to a tea
 - A single-colour LED lights for Warning or Alert and uses a distinct blink pattern for sensor failure. Normal leaves it
   off; an unlit LED does not prove acceptable temperature or working power.
 - The application shows Normal, Warning and Alert using green, amber and red, together with text and symbols.
-- Phone notifications for Warning and Alert with connectivity and permission. The backend implements Web Push.
-  Service worker integration and closed-tab delivery testing remain outstanding.
+- Phone notifications for fresh inside Warning and Alert transitions. With permission and a registered
+  subscription, the service worker can display a notification while the site is closed.
+  See the [Web Push permission flow](design/ui/web-push-permission-flow.md).
 - Buzzer feedback on Alert is Should Have, rather than a guaranteed baseline component.
 - A responsive web application with a FastAPI backend for viewing current status, alerts and temperature history.
 - Automatic logging of sample attempts, including errors, quality and original observation times.

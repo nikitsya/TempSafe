@@ -49,7 +49,7 @@ medicine storage range.
 |-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Sampling interval | 30 seconds                                                                                                                                            |
 | Reading freshness | 90 seconds from observation time                                                                                                                      |
-| Phone channel     | Proposed Web Push; test permission, browser/platform support, required home-screen installation and a 60-second online receipt target                 |
+| Phone channel     | Web Push with user permission and a supported browser. Check home-screen installation where required and the 60-second online receipt target.         |
 | Local buffer      | At least 24 hours (2,880 sample attempts at 30-second intervals)                                                                                      |
 | Threshold profile | Immutable versioned lower/upper limits, early-warning threshold and source note; configured by the team, not hard-coded as a universal medicine range |
 
@@ -118,7 +118,7 @@ status back. Exceeding tested capacity or loss of power is reported as a limitat
 
 **Actor:** Authorised user. **Requirements:** FR-05, FR-14.
 
-1. Enable notifications through the proposed Web Push channel on a supported browser.
+1. On a supported browser, open Settings and enable Web Push notifications.
 2. Receive a Warning or Alert notification containing the box identity, temperature and observation time when
    connectivity is available.
 3. Open the application to check current freshness and history.

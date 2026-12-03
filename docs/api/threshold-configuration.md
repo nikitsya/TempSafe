@@ -4,9 +4,9 @@ A signed-in user can set temperature limits for their assigned box. When MQTT is
 enabled, the backend publishes the selected profile for `MQTT_BOX_ID` using the
 [device configuration contract](../operations/mqtt.md#device-threshold-configuration-contract).
 Saving this configuration does not prove that the device has received or adopted it.
-The [Pi publisher](../../device/mqtt_publisher.py) saves validated limits in SQLite.
-The backend accepts an applied-profile confirmation, but sending that message
-after the local commit remains a device integration step.
+The [Pi publisher](../../device/mqtt_publisher.py) confirms the profile ID over MQTT
+after committing the validated limits to SQLite. The backend records that
+confirmation when the ID matches the current selection.
 
 ## Access and setup
 

@@ -5,6 +5,8 @@ Raspberry Pi, an SCD41 inside sensor, an AM2302 outside sensor for comparison, l
 and a web interface for viewing readings and temperature history.
 The prototype is for bench testing without real medicines; it does not determine whether medicines are suitable for use.
 
+[TempSafe source repository](https://github.com/nikitsya/TempSafe)
+
 ## Team
 
 **Class group:** SD3a-G2
@@ -30,22 +32,21 @@ The Scrum Master role rotates among team members. Sprint planning is maintained 
 - **Threshold settings:** signed-in users can review and change the desired limits for an
   assigned box through the API. Saving creates or selects a versioned demo profile. When MQTT
   is enabled, the backend publishes the selected profile as retained configuration and retries
-  delivery. The Pi subscriber saves the limits locally. Reporting the applied profile back to the
-  backend and verifying it on the physical Pi remain outstanding. See
+  delivery. The Pi publisher confirms the profile ID after saving the limits in SQLite.
+  The backend records the confirmation if it matches the selected profile. See
   the [configuration API guide](docs/api/threshold-configuration.md).
 - **Database:** MySQL schema and setup scripts for the prototype box and temperature profile.
 - **MQTT:** FastAPI uses FastMQTT to validate readings and acknowledge them after storage in MySQL.
-  A Raspberry Pi reading reached the hosted history page on 3 November 2026 using the separate ingestion
-  service. FastMQTT was deployed on 7 November 2026 and connected to the hosted broker; a fresh
-  device-to-server storage and acknowledgement check is still pending. See
+  The device keeps unacknowledged readings in SQLite for retry. See
   the [MQTT guide](docs/operations/mqtt.md).
 - **Hardware:** Raspberry Pi 5 reads the SCD-41, controls the single-colour LED and passive buzzer, and saves
   readings and sensor errors to local SQLite. Integration tests are recorded; manual buzzer silencing remains planned.
-- **Frontend:** signed-in users with access to `TS-01` can view its dashboard, temperature graph,
-  excursion estimates and accessible history table. The dashboard polls every five seconds. History
-  loads the selected period in pages of up to 100 readings per sensor.
+- **Frontend:** the dashboard refreshes every five seconds. History shows inside readings for
+  today and the previous six Irish calendar days, with a graph, table and CSV download.
+  Alerts lists temperature excursions, sensor faults and gaps for the selected day.
 - **Web Push:** the backend supports browser subscriptions and queues fresh inside Warning and Alert
-  transitions for assigned users. The current frontend uses open-tab notifications. See the
+  transitions for assigned users. Users can enable notifications in Settings. On supported browsers,
+  the service worker can show them after the tab closes. See the
   [browser integration guide](docs/operations/web-push.md#browser-integration).
 - **UI example:** four editable Figma screens with synthetic readings for
   TS-01. [Mobile example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down) · [Desktop example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-50&scaling=scale-down).
@@ -112,9 +113,10 @@ tempsafe exec mosquitto mosquitto_pub -q 1 -t tempsafe/boxes/TS-01/readings -m '
 }'
 ```
 
-The subscriber should receive `stored` with the same sample ID. Open the [local history
-page](http://127.0.0.1:8000/pages/history.html) to find the 23.45°C reading. Its fixed date makes
-it suitable for checking retries. Publishing the same payload again should acknowledge the existing
+The subscriber should receive `stored` with the same sample ID. After signing in, open the
+[sample in the local API](http://127.0.0.1:8000/api/readings/2e8a8349-8694-47b7-8abe-284adf85738a)
+to see its 23.45°C value even after its date has left the seven-day History window.
+Publishing the same payload again should acknowledge the existing
 record. Run `tempsafe down` to stop the services and keep its database volume.
 
 ## Backend development

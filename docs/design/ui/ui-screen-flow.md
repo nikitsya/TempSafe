@@ -2,10 +2,11 @@
 
 Author: Maryna Hordiienko
 
-This diagram shows the intended flow between TempSafe screens. The target system must check every box and history
-request in the backend; session and box-assignment checks are now implemented. The diagram also
-includes target states: dedicated no-access messaging, contact timeout, history filters and phone
-notifications remain outstanding. See the [frontend guide](../../../frontend/README.md).
+This diagram and the screen list record the original mock-up flow, including its From/To filter.
+The current app checks the session and box assignment on the server. Its four signed-in
+sections are Dashboard, History, Alerts and Settings. History and Alerts let the user choose
+one of the last seven Irish calendar days. Settings holds the notification switch and
+temperature limits. See the [frontend guide](../../../frontend/README.md).
 
 ```mermaid
 flowchart TD

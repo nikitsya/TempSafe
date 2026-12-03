@@ -1,19 +1,16 @@
 # TempSafe: user interface design
 
-Target UI behaviour and original mock-ups. The application now uses a shorter main card with a Details panel;
-see the [accessibility review](../../testing/accessibility/core-scenario-accessibility-review.md) and
-[current wording](ui-wording.md). The website includes session-based sign-in, period filters, no-access messages
-and device-contact states. PWA installation and closed-tab phone notifications remain targets.
-The mock-ups below describe that wider design, not a claim that every pictured control is live.
+The figures below preserve the original UI design. The current dashboard brings the inside
+temperature, its measurement time and the last-hour graph together. The daily alert count opens
+Alerts, and History offers a graph or table for one of the last seven days.
+See the [current wording](ui-wording.md) and [comparison with Alpha](../../presentation/changes-since-alpha.md).
 
-## Planned platform
+## Web application
 
-The [project scope](../../project-scope.md#application-platform) defines the web platform and planned PWA support.
-
-Home-screen access is a planned enhancement; the browser interface remains the baseline. A web app manifest will
-define the application name, icons, start URL and standalone display mode. The proposed Web Push channel will use
-a service worker and explicit notification permission. On iOS/iPadOS, Web Push requires the web application to be
-added to the home screen. Installation does not make temperature data live while offline.
+The [web app manifest](../../../frontend/js/manifest.json) defines the TempSafe icon, dashboard start URL
+and standalone display mode. The Notifications switch in Settings requests permission for Web Push.
+On supported iPhones and iPads, first add the app to the Home Screen. See the
+[permission flow](web-push-permission-flow.md).
 
 References: [MDN: Making PWAs installable](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 and [WebKit: Web Push for Web Apps on iOS and iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).

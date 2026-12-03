@@ -18,10 +18,10 @@ application, the temperature has returned to Normal, but the completed excursion
 The values and times below are synthetic demonstration data for the Figma prototype and user testing. All displayed
 times refer to the same day and use local time.
 
-This scenario illustrates the Must Have excursion summary (FR-13). The current dashboard alert banner opens Alerts, and
-History shows estimated periods.
-Opening a completed event from a closed-tab phone notification is part of the target
-journey. See the [Web Push integration guide](../operations/web-push.md#browser-integration).
+This scenario illustrates the Must Have excursion summary (FR-13). Tapping a Web Push notification
+opens the Dashboard. **View alerts** opens the day's temperature excursions, including completed
+events, with their estimated durations and peak temperatures. History provides the underlying graph and
+readings. See the [Web Push integration guide](../operations/web-push.md#browser-integration).
 
 ## Preconditions
 

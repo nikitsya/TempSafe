@@ -2,7 +2,7 @@
 
 The web interface of TempSafe, built with plain HTML, CSS and JavaScript (no build step).
 The latest layout changes are recorded in
-the [accessibility review](../docs/testing/accessibility/core-scenario-accessibility-review.md).
+the [comparison with Alpha](../docs/presentation/changes-since-alpha.md).
 The [UI mock-ups](../docs/design/ui/ui-design.md) describe the wider target design.
 The [Figma examples](../ui-example/README.md) show the design prototype. FastAPI serves
 the application in this directory.
@@ -22,10 +22,11 @@ or password-reset form. See the [deployment notes](../docs/operations/deployment
 | `pages/dashboard.html` | Latest API reading for prototype box `TS-01`                                           |
 | `pages/history.html`   | Readings by period: temperature graph or readings table                                |
 | `pages/alerts.html`    | Alert history and issues (sensor faults, no data) by period                            |
-| `pages/settings.html`  | View and change the temperature limits of the assigned box                             |
+| `pages/settings.html`  | Manage notifications on this device and set temperature limits for the box             |
 | `css/main.css`         | Shared styles: colour tokens, typography, layout and components                        |
 | `js/api.js`            | API helper and redirects to the sign-in page                                           |
-| `js/main.js`           | API connection check and sign-out handling                                             |
+| `js/main.js`           | Account name, sign-out and shared reading and chart helpers                            |
+| `js/chart-cursor.js`   | Pointer, touch and keyboard selection of chart readings                                |
 | `js/sample-data.js`    | Legacy fixtures; not loaded by the application pages                                   |
 | `js/dashboard.js`      | Dashboard status, details, freshness and automatic refresh                             |
 | `js/history.js`        | Periods, graph with issue bands, readings, alerts and issues                           |
@@ -68,7 +69,8 @@ previous six calendar days in Ireland. Every day is selectable. A day without me
 shows **No readings for this day**. The dashboard shortcut opens today. The seven-day
 window also applies when opening an alert link and rolls forward at midnight in Ireland.
 History requests inside readings in pages of up to 100 using Irish calendar dates and
-`before_sequence`. The graph uses the recorded temperature profiles. Pale red shading marks
+`before_sequence`. When the limits change during a day, the History graph draws the limits
+recorded for each period and the legend lists their values. Pale red shading marks
 temperature alerts, violet marks sensor faults and grey marks missing data. The Readings
 view offers the selected day's inside readings as a CSV file.
 
@@ -150,4 +152,4 @@ to Warning or Alert.
 - If someone else signs in on the same browser without the previous person signing out, the old
   subscription is not moved to the new account. The new person turns the switch on to get alerts.
 - iPhone and iPad: Web Push works only after **Add to Home Screen**; Settings says so. `js/manifest.json`
-  makes the site a home-screen web app (icons to be added with the TempSafe icon).
+  supplies the TempSafe icon and opens the dashboard in standalone mode.

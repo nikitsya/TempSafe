@@ -42,7 +42,7 @@ sequenceDiagram
 
 ## UI states
 
-The switch in Settings is the only control. The text under it explains each state.
+The Notifications switch is in Settings. The text under it explains each state.
 
 | State                                   | What the user sees                                                                                                                                                            |
 |-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -61,8 +61,10 @@ The switch in Settings is the only control. The text under it explains each stat
 | Alert starts                         | Web Push notification | Alert pop-up (page check every 15 s)      |
 | Back in range, Sensor fault, Offline | Not pushed            | Pop-up and browser notification as before |
 
-One event is shown once: the push notification tag is the `sample_id`, the worker stays quiet while a TempSafe
-tab is visible, and with Web Push on the page does not make its own browser notification for Alert.
+One event is shown once: the push notification tag is the `sample_id`, while a TempSafe tab is visible, the worker
+normally passes the event to the page.
+Safari is the exception and the worker displays each push. With Web Push on, the page suppresses its
+own browser notification for Alert.
 
 ## Sign out and shared browsers
 
