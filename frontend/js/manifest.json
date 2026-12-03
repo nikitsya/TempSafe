@@ -1,6 +1,9 @@
 {
   "name": "TempSafe",
   "short_name": "TempSafe",
+  "icons": [
+    {"src": "../css/tempsafe-logo.png", "sizes": "192x192", "type": "image/png"}
+  ],
   "start_url": "/pages/dashboard.html",
   "scope": "/",
   "display": "standalone",
