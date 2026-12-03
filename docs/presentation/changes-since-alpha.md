@@ -180,6 +180,18 @@ after the peak and attach them to a shift report. Exporting two days separately 
 a rise recurred at the same time on both days without copying values from the graph by
 hand. [Export placement in the mobile report](../testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
 
+### When the limits change during the day
+
+History keeps the limits that the box used for each reading. In this example from 3 December, the inside sensor
+recorded **27 °C** at both **12:59** and **13:00**. At 12:59 the maximum was **25 °C**, so the reading was an **Alert**.
+At 13:00 the box used the new limits. The warning threshold had risen from **24 °C to 29 °C** and the
+maximum from **25 °C to 30 °C**. The same temperature was now **Normal**.
+
+<a href="changes-since-alpha/history-current-limit-change.png"><img src="changes-since-alpha/history-current-limit-change.png" width="290" alt="History graph for 3 December. At 13:00 the dashed maximum rises from 25 to 30 °C. The temperature stays at 27 °C as the red Alert shading ends."></a>
+
+The amber dotted line and red dashed line step up at 13:00. The earlier red shading stays visible, so someone
+reviewing the day can see why the box raised an alert under the old limits.
+
 ### Requesting records older than a week
 
 The screenshots cover **27 November to 3 December inclusive**. On 27 November the back arrow is disabled. Expanding
