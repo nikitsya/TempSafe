@@ -4,13 +4,16 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>History – TempSafe</title>
-    <link href="../css/main.css?v=49" rel="stylesheet">
+    <link href="../css/main.css?v=55" rel="stylesheet">
     <link href="../js/manifest.json" rel="manifest">
 </head>
 <body data-page="history">
 <header class="site-header">
     <div class="header-top">
-        <span class="brand">TempSafe</span>
+        <div class="account">
+            <span class="brand">TempSafe</span>
+            <span class="account-name" data-account-name></span>
+        </div>
         <div class="header-right">
             <a class="signout-link" data-signout href="../index.html">Sign out</a>
         </div>
@@ -28,22 +31,20 @@
     <h1 class="visually-hidden">History</h1>
     <p class="banner error" hidden id="signout-error" role="alert"></p>
 
-    <div class="history-controls">
-        <section aria-labelledby="period-title" class="panel">
-            <h2 class="panel-title" id="period-title">Period</h2>
-            <div id="history-filter"></div>
-        </section>
-        <section aria-labelledby="view-title" class="panel">
-            <h2 class="panel-title" id="view-title">Show</h2>
-            <div id="history-views"></div>
-        </section>
+    <div class="records-panel">
+        <div id="history-filter"></div>
+        <div id="history-views"></div>
+        <section aria-busy="true" aria-live="polite" class="view" id="history" tabindex="-1"></section>
     </div>
-
-    <section aria-busy="true" aria-live="polite" class="card view" id="history" tabindex="-1"></section>
+    <details class="older-records">
+        <summary>Need older records?</summary>
+        <p>Contact your TempSafe administrator with the box ID and the dates you need.</p>
+    </details>
 </main>
 <script src="../js/api.js?v=49"></script>
-<script src="../js/main.js?v=49"></script>
+<script src="../js/main.js?v=50"></script>
 <script src="../js/notifications.js?v=49"></script>
-<script src="../js/history.js?v=49"></script>
+<script src="../js/chart-cursor.js?v=1"></script>
+<script src="../js/history.js?v=54"></script>
 </body>
 </html>

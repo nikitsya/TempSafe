@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>Sign in – TempSafe</title>
-    <link href="css/main.css?v=49" rel="stylesheet">
+    <link href="css/main.css?v=50" rel="stylesheet">
     <link href="js/manifest.json" rel="manifest">
 </head>
 <body>
@@ -15,20 +15,22 @@
     <div aria-hidden="true" class="nav-bar nav-bar-thin"></div>
 </header>
 <main class="signin">
-    <h1 class="signin-title">Sign in</h1>
-    <p class="muted">See the temperature of your box.</p>
+    <section aria-labelledby="signin-title" class="signin-panel">
+        <h1 class="signin-title" id="signin-title">Sign in</h1>
+        <p class="muted">See the temperature of your box.</p>
 
-    <div class="banner" hidden id="signin-message" role="alert"></div>
-    <form class="card" id="signin" method="post" novalidate>
-        <label for="username">Email or username</label>
-        <input autocomplete="username" id="username" name="username" required>
-        <label for="password">Password</label>
-        <input autocomplete="current-password" id="password" name="password" required type="password">
-        <button class="btn" type="submit">Sign in</button>
-    </form>
+        <div class="banner" hidden id="signin-message" role="alert"></div>
+        <form id="signin" method="post" novalidate>
+            <label for="username">Email or username</label>
+            <input autocomplete="username" id="username" name="username" required>
+            <label for="password">Password</label>
+            <input autocomplete="current-password" id="password" name="password" required type="password">
+            <button class="btn" type="submit">Sign in</button>
+        </form>
+    </section>
 </main>
 <script src="js/api.js?v=49"></script>
-<script src="js/main.js?v=49"></script>
+<script src="js/main.js?v=50"></script>
 <script src="js/signin.js?v=49"></script>
 </body>
 </html>

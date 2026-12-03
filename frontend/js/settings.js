@@ -42,15 +42,17 @@ function limitsSummary(limits) {
         `Maximum ${shortNumber(limits.upper_c)}°C`;
 }
 
-function field(id, label, value) {
+function field(id, label, value, hint) {
+    const marker = id === 'warning' ? 'legend-warning-line' : 'legend-upper';
     return `
         <div class="limit-field">
-            <label for="${id}">${label}</label>
+            <label for="${id}"><span class="${marker}" aria-hidden="true"></span>${label}<span class="visually-hidden"> in degrees Celsius</span></label>
             <div class="limit-input">
                 <input id="${id}" inputmode="decimal" type="number" step="0.1" min="-40" max="80"
-                       required aria-describedby="${id}-error" value="${value}">
+                       required aria-describedby="${id}-hint ${id}-error" value="${value}">
                 <span aria-hidden="true">°C</span>
             </div>
+            <p class="limit-hint" id="${id}-hint">${hint}</p>
             <p class="field-error" id="${id}-error"></p>
         </div>`;
 }
@@ -65,9 +67,9 @@ function renderForm() {
         ${now}
         <form id="limits-form" novalidate>
             <div class="limit-grid">
-                ${field('lower', 'Minimum', limits.lower_c === '' ? '' : shortNumber(limits.lower_c))}
-                ${field('warning', 'Warning from', limits.warning_c === '' ? '' : shortNumber(limits.warning_c))}
-                ${field('upper', 'Maximum', limits.upper_c === '' ? '' : shortNumber(limits.upper_c))}
+                ${field('lower', 'Minimum', limits.lower_c === '' ? '' : shortNumber(limits.lower_c), 'Alert at or below this value.')}
+                ${field('warning', 'Warning from', limits.warning_c === '' ? '' : shortNumber(limits.warning_c), 'Warning from this value up to and including the maximum.')}
+                ${field('upper', 'Maximum', limits.upper_c === '' ? '' : shortNumber(limits.upper_c), 'Alert above this value.')}
             </div>
             <button class="btn" type="submit">Save limits</button>
         </form>

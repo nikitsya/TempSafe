@@ -48,20 +48,36 @@ error and allows another attempt.
 
 ## Dashboard behaviour
 
-The dashboard reads `GET /api/boxes/TS-01/readings/latest` every 5 seconds and
-`GET /api/boxes/TS-01/status` for device contact. `not_reporting` shows **OFFLINE** with
-the last contact time; `never_reported` shows **NOT CONNECTED**. A reading older than
-90 seconds shows **LAST READING** with the old value in grey and its measurement time.
+The dashboard polls the latest inside reading and box contact status every five seconds.
+The box ID, status, temperature and measurement time identify what was measured and when.
+Readings older than 90 seconds appear as **Last reading**. The daily alert count links to
+the temperature alerts for today, including alerts that have already ended.
+
+The last-hour chart and daily range use inside measurements. Below the daily range, **Outside sensor** shows whether the
+sensor is reporting. Expand the row to see its
+last temperature and time, or details of a fault or missing readings. When the outside
+temperature reaches the configured warning threshold and the inside remains normal, a
+quiet note appears in the row. An amber forecast appears only when fresh measurements
+also confirm that the inside is warming towards Warning. Temperature alerts are based
+on the inside sensor.
 
 ## History behaviour and limitations
 
-**Today** (the default) and a chosen **Date** use
-`start_date` and `end_date` (Irish calendar dates, observation time). History requests inside
-and outside readings separately in pages of up to 100, following `before_sequence` for each sensor. **1 hour** requests
-the dates it touches and keeps readings from the last hour. The graph uses a time axis; red bands mark sensor
-faults and grey bands mark periods with no data (box offline or readings missing). The Alerts
-page lists the same issues in a table. History also offers a CSV download for the chosen period. Inside readings are
-classified with their recorded profiles. Outside readings are for comparison.
+History and Alerts share the selected day. The date list and arrows cover today and the
+previous six calendar days in Ireland. Every day is selectable. A day without measurements
+shows **No readings for this day**. The dashboard shortcut opens today. The seven-day
+window also applies when opening an alert link and rolls forward at midnight in Ireland.
+History requests inside readings in pages of up to 100 using Irish calendar dates and
+`before_sequence`. The graph uses the recorded temperature profiles. Pale red shading marks
+temperature alerts, violet marks sensor faults and grey marks missing data. The Readings
+view offers the selected day's inside readings as a CSV file.
+
+On the Dashboard and History charts, move the pointer or drag horizontally to inspect a
+reading. The vertical marker snaps to nearby peaks and troughs in warning or alert periods.
+The time and measured temperature appear above the plot, beside the marker. The arrow keys
+step through individual readings when the chart has keyboard focus.
+
+Alerts offers a full event timeline, a temperature alert list and a separate list of issues.
 Time gaps over 90 seconds, unknown or backwards observation times, and sensor errors break
 continuity. Interleaved sequence numbers are normal. Alert durations are estimates.
 
@@ -69,12 +85,13 @@ Other current limitations:
 
 - Samples without a reliable observation time are not shown in History, because the API
   filters periods by observation time.
-- The date picker offers the last 30 calendar days.
 - The interface is fixed to `TS-01`; there is no box selector.
 
 ## Settings behaviour
 
-Settings reads `GET /api/boxes/TS-01/configuration` and saves with `PUT` after the browser
+Settings marks the minimum and maximum with red dashes and the warning threshold with amber
+dots. Text beside each field explains when the threshold applies. Settings reads
+`GET /api/boxes/TS-01/configuration` and saves with `PUT` after the browser
 checks the numbers (-40 to 80°C, two decimals, Too cold < Warning < Too hot) and the user
 confirms the change. The page sends a fixed `source_note` ("Set on the TEMPSAFE website"). The backend
 reuses the selected profile for identical settings. With MQTT enabled for this box, the

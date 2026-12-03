@@ -4,13 +4,16 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>Dashboard – TempSafe</title>
-    <link href="../css/main.css?v=49" rel="stylesheet">
+    <link href="../css/main.css?v=52" rel="stylesheet">
     <link href="../js/manifest.json" rel="manifest">
 </head>
 <body>
 <header class="site-header">
     <div class="header-top">
-        <span class="brand">TempSafe</span>
+        <div class="account">
+            <span class="brand">TempSafe</span>
+            <span class="account-name" data-account-name></span>
+        </div>
         <div class="header-right">
             <a class="signout-link" data-signout href="../index.html">Sign out</a>
         </div>
@@ -25,31 +28,40 @@
     </div>
 </header>
 <main class="wide">
-    <h1 class="visually-hidden">Dashboard</h1>
+    <h1 class="page-title">Box TS-01</h1>
     <p class="banner error" hidden id="signout-error" role="alert"></p>
     <p class="banner error" hidden id="refresh-error" role="status"></p>
 
     <div id="alert-banner"></div>
-    <div id="outside-banner"></div>
 
     <div id="dashboard"></div>
+
+    <details class="outside-sensor" hidden id="outside-sensor">
+        <summary>
+            <span>Outside sensor</span>
+            <span class="outside-status" id="outside-status"></span>
+            <span class="outside-hint" hidden
+                  id="outside-hint">Warm outside. The temperature inside is still normal.</span>
+        </summary>
+        <p id="outside-detail"></p>
+    </details>
 
     <!-- Screen readers hear only status changes, not every automatic refresh. -->
     <p aria-live="polite" class="visually-hidden" id="status-announcer" role="status"></p>
     <p aria-live="assertive" class="visually-hidden" id="alert-announcer" role="alert"></p>
 
     <nav aria-label="More" class="shortcuts">
-        <a class="shortcut" href="history.html#graph"><span aria-hidden="true" class="shortcut-icon">↗</span>Day
+        <a class="shortcut" href="history.html?day=today#graph"><span aria-hidden="true" class="shortcut-icon">↗</span>Day
             graph</a>
-        <a class="shortcut" href="history.html#readings"><span aria-hidden="true" class="shortcut-icon">☰</span>All
+        <a class="shortcut" href="history.html?day=today#readings"><span aria-hidden="true"
+                                                                         class="shortcut-icon">☰</span>All
             readings</a>
-        <a class="shortcut" href="alerts.html#temperature"><span aria-hidden="true" class="shortcut-icon">⚠</span>Alerts
-            and issues</a>
     </nav>
 </main>
 <script src="../js/api.js?v=49"></script>
-<script src="../js/main.js?v=49"></script>
+<script src="../js/main.js?v=50"></script>
 <script src="../js/notifications.js?v=49"></script>
-<script src="../js/dashboard.js?v=49"></script>
+<script src="../js/chart-cursor.js?v=1"></script>
+<script src="../js/dashboard.js?v=52"></script>
 </body>
 </html>

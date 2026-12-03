@@ -8,6 +8,8 @@
 
 const HISTORY_BOX_ID = 'TS-01';
 const HISTORY_LIMIT = 100;   // the API allows up to 100
+const HISTORY_DAYS = 7;
+const historyCursor = new TemperatureChartCursor(document.getElementById('history'));
 
 function escapeHtml(text) {
     return String(text)
@@ -15,28 +17,6 @@ function escapeHtml(text) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-}
-
-// Limits recorded with one reading, or null if they are missing.
-function readingProfile(reading) {
-    const p = reading && reading.profile;
-    if (!p) return null;
-    const profile = {
-        lowerC: Number(p.lower_c),
-        warningC: Number(p.warning_c),
-        upperC: Number(p.upper_c),
-    };
-    return Number.isFinite(profile.lowerC) && Number.isFinite(profile.upperC) ? profile : null;
-}
-
-// Alert kind of one reading: 'high', 'low' or null. Uses the API classification.
-function alertKind(reading) {
-    const v = readingValue(reading);
-    const profile = readingProfile(reading);
-    if (v === null || !profile) return null;
-    const state = String(reading.temperature_state || '').toLowerCase();
-    if (state !== 'alert') return null;
-    return v <= profile.lowerC ? 'low' : 'high';
 }
 
 // Short local time: "14:20:05" for today, "3 Nov, 14:20" for other days.
@@ -91,75 +71,28 @@ function statusCell(reading) {
     return '<span class="tag unknown">? Unknown</span>';
 }
 
-// ---- Outside sensor (comparison only; never a status) ----
-
-function outsideValue(reading) {
-    if (!reading || reading.quality !== 'valid' || reading.temperature_c == null) return null;
-    const v = Number(reading.temperature_c);
-    return Number.isFinite(v) ? v : null;
-}
-
-// The outside reading taken closest to an inside reading (within 45 s), or null.
-function outsideNear(reading) {
-    const t = readingTime(reading);
-    if (!t || !lastOutside.length) return null;
-    let best = null;
-    let bestMs = 45 * 1000;
-    for (const o of lastOutside) {
-        const ot = readingTime(o);
-        if (!ot) continue;
-        const ms = Math.abs(ot - t);
-        if (ms <= bestMs) {
-            best = o;
-            bestMs = ms;
-        }
-    }
-    return best;
-}
-
-function outsideCell(reading) {
-    const o = outsideNear(reading);
-    if (!o) return '<span class="muted">—</span>';
-    if (o.quality === 'sensor_error') return '<span class="outside-fault">Sensor fault</span>';
-    const v = outsideValue(o);
-    return v === null ? '<span class="muted">—</span>' : `<span class="outside-value">${v.toFixed(1)}</span>`;
-}
-
 function renderTable(readings, caption) {
-    const hasOutside = lastOutside.length > 0;
     const rows = readings.map((reading) => `
         <tr>
-            <td class="period-date">${escapeHtml(periodDate(reading) || '—')}</td>
-            <td>${observationCell(reading)}</td>
+            <td>${currentRange.key === 'around' ? escapeHtml(periodDate(reading) || '') + ' ' : ''}${observationCell(reading)}</td>
             <td>${temperatureCell(reading)}</td>
             <td>${statusCell(reading)}</td>
-            ${hasOutside ? `<td>${outsideCell(reading)}</td>` : ''}
         </tr>`).join('');
 
     return `
         <div aria-label="Temperature readings table" class="table-wrap" role="region" tabindex="0">
             <table class="history-table">
-                <caption>${escapeHtml(caption)}</caption>
+                <caption class="visually-hidden">${escapeHtml(caption)}</caption>
                 <thead>
                 <tr>
-                    <th scope="col">Date</th>
                     <th scope="col">Time</th>
                     <th scope="col">°C</th>
                     <th scope="col">Status</th>
-                    ${hasOutside ? '<th scope="col">Outside °C</th>' : ''}
                 </tr>
                 </thead>
                 <tbody>${rows}</tbody>
             </table>
         </div>`;
-}
-
-// Read a temperature as a number, or null when it is missing or invalid.
-function readingValue(reading) {
-    if (reading.quality !== 'valid') return null;
-    if (reading.temperature_c === null || reading.temperature_c === undefined) return null;
-    const value = Number(reading.temperature_c);
-    return Number.isFinite(value) ? value : null;
 }
 
 // Seconds between two readings, or null if a time is unknown.
@@ -294,14 +227,6 @@ function renderGraph(readings, domain) {
     const points = readings.slice().reverse().filter((r) => readingTime(r));   // oldest first
     const known = points.map(readingValue).filter((v) => v !== null);
     const issues = findIssues(readings, domain);
-    // Outside sensor: comparison line only, oldest first, inside the shown window.
-    const outsidePoints = lastOutside.slice().reverse().filter((r) => {
-        const t = readingTime(r);
-        return t && (!domain || (t >= domain.from && t < domain.to));
-    });
-    const outsideKnown = outsidePoints.map(outsideValue).filter((v) => v !== null);
-    known.push(...outsideKnown);
-
     if (known.length === 0) {
         return `<div class="banner" role="status"><strong>No temperatures in this period</strong></div>` +
             `<button type="button" class="view-btn" data-goto-view="readings">See readings</button>`;
@@ -335,7 +260,7 @@ function renderGraph(readings, domain) {
     const edges = {before: null, after: null};
     if (domain) {
         parts[0].from = domain.from.getTime();
-        parts[0].to = currentRange.key === 'hour' ? Math.min(domain.to.getTime(), Date.now()) : domain.to.getTime();
+        parts[0].to = domain.to.getTime();
     }
     parts.forEach((p) => {
         if (p.to - p.from < 10 * 60000) {   // at least 10 minutes wide
@@ -396,6 +321,7 @@ function renderGraph(readings, domain) {
     const y = (v) => plotTop + (max - v) / (max - min) * (plotBottom - plotTop);
 
     let svg = '';
+    let alertBands = '';
 
     // Long gaps: a narrow grey strip (its dates are in the hover text).
     layout.filter((s) => s.gap).forEach((g) => {
@@ -476,30 +402,15 @@ function renderGraph(readings, domain) {
         const prev = points[i - 1];
         if (v === null || !prev || readingValue(prev) === null || hasGap(prev, r)) return;
         limitPieces(ms(prev), readingValue(prev), ms(r), v, readingProfile(r) || profile, stateClass(r)).forEach((s) => {
+            if (s.cls === 'line-alert') {
+                alertBands += `<rect class="band-alert" x="${x(s.t1)}" y="${plotTop}" width="${x(s.t2) - x(s.t1)}" height="${plotBottom - plotTop}"/>`;
+            }
             svg += `<line x1="${x(s.t1).toFixed(1)}" y1="${y(s.v1).toFixed(1)}" ` +
                 `x2="${x(s.t2).toFixed(1)}" y2="${y(s.v2).toFixed(1)}" class="graph-seg ${s.cls}"/>`;
         });
     });
 
-    // Outside the box: thin dashed blue line, never coloured by status. It breaks at gaps over
-    // 90 s and at outside sensor faults; outside data never fills in for missing inside data.
-    let outsidePath = '';
-    let penDown = false;
-    outsidePoints.forEach((r, i) => {
-        const v = outsideValue(r);
-        const prev = outsidePoints[i - 1];
-        if (v === null) {
-            penDown = false;
-            return;
-        }
-        const continues = penDown && prev && !hasGap(prev, r);
-        outsidePath += `${continues ? 'L' : 'M'}${x(ms(r)).toFixed(1)} ${y(v).toFixed(1)}`;
-        penDown = true;
-    });
-    if (outsidePath) svg += `<path class="graph-outside" d="${outsidePath}"/>`;
-
     // A reading with no neighbour is drawn as a dot, so it is not lost.
-    // Every reading also has an invisible larger target with its time and temperature (hover).
     points.forEach((r, i) => {
         const v = readingValue(r);
         if (v === null) return;
@@ -510,7 +421,6 @@ function renderGraph(readings, domain) {
         const alone = !(joined(points[i - 1]) && !hasGap(points[i - 1], r)) &&
             !(joined(points[i + 1]) && !hasGap(r, points[i + 1]));
         if (alone) svg += `<circle cx="${cx}" cy="${cy}" r="4" class="graph-dot ${stateClass(r)}"/>`;
-        svg += `<circle cx="${cx}" cy="${cy}" r="7" class="graph-hit"><title>${shortDay(t)}, ${clock(t)} · ${v.toFixed(1)}°C</title></circle>`;
     });
 
     // Text summary for screen readers.
@@ -523,31 +433,26 @@ function renderGraph(readings, domain) {
         `${points.filter((r) => alertKind(r) !== null).length} alert readings, ${faults} sensor fault periods and ` +
         `${noData} periods with no data. The same data is in Readings.`;
 
-    let legend = '<ul class="graph-legend">';
-    legend += '<li><span class="legend-line line-normal" aria-hidden="true"></span>Normal</li>';
-    legend += '<li><span class="legend-line line-warning" aria-hidden="true"></span>Warning</li>';
-    legend += '<li><span class="legend-line line-alert" aria-hidden="true"></span>Alert</li>';
-    legend += limitLegend(profile, showLower);
-    if (outsideKnown.length) legend += '<li><span class="legend-outside" aria-hidden="true"></span>Outside the box</li>';
-    if (faults) legend += '<li><span class="legend-band legend-fault" aria-hidden="true"></span>Sensor fault</li>';
-    if (noData) legend += '<li><span class="legend-band legend-nodata" aria-hidden="true"></span>No data</li>';
-    legend += '</ul>';
-
     const dateText = domain
         ? dateRange(domain.from, new Date(Math.min(domain.to.getTime() - 1, Date.now())))
         : dateRange(first, last);
     return `
-        <figure class="graph" tabindex="0">
-            <figcaption class="graph-head">
+        <figure class="graph">
+            <figcaption class="visually-hidden">
                 <span class="graph-name">Temperature readings</span>
                 <span class="graph-date">${escapeHtml(dateText)}</span>
             </figcaption>
-            <svg aria-labelledby="graph-title graph-desc" role="img" viewBox="0 0 ${W} ${H}">
-                <title id="graph-title">Temperature graph</title>
+            <svg aria-label="Temperature graph" aria-describedby="graph-desc" role="group" viewBox="0 0 ${W} ${H}">
                 <desc id="graph-desc">${escapeHtml(summary)}</desc>
-                ${svg}
+                ${alertBands}${svg}
+                ${historyCursor.layer(points, ms, x, y, hasGap, {
+        left: L,
+        right: W - R,
+        top: plotTop,
+        bottom: plotBottom
+    })}
             </svg>
-            ${legend}
+            ${chartLegend(profile, showLower, {alert: Boolean(alertBands), fault: faults > 0, noData: noData > 0})}
         </figure>`;
 }
 
@@ -561,7 +466,7 @@ function periodDateText() {
 
 // Heading of a table with the period date in a box on the right.
 function tableHead(id, title) {
-    return `<div class="state-head">
+    return `<div class="visually-hidden">
         <h2 class="state-title" id="${id}">${title}</h2>
         <span class="graph-date">${escapeHtml(periodDateText())}</span>
     </div>`;
@@ -600,7 +505,7 @@ function renderIssues(readings, domain) {
         const when = issue.ongoing ? `since ${day}${start}` : (start === end ? `${day}${start}` : `${day}${start} – ${end}`);
         return `<tr class="${fault ? 'state-fault' : 'state-offline'}">
             <th scope="row"><span class="state-pill"><span aria-hidden="true">${fault ? ICON.fault : ICON.nodata}</span> ${fault ? 'Sensor fault' : 'No data'}</span></th>
-            <td data-label="How long">${issue.ongoing ? '<span class="now-chip">Now</span>' : formatDuration(minutes)}</td>
+            <td data-label="How long">${formatDuration(minutes)}${issue.ongoing ? ' · ongoing' : ''}</td>
             <td data-label="Time">${escapeHtml(when)}</td>
         </tr>`;
     }).join('');
@@ -729,8 +634,9 @@ function findStatePeriods(readings) {
     return periods;
 }
 
-function renderAlertPeriods(readings) {
-    const periods = findStatePeriods(readings);
+function renderAlertPeriods(readings, alertsOnly) {
+    const periods = findStatePeriods(readings).filter((p) => !alertsOnly || p.state === 'high' || p.state === 'low');
+    if (alertsOnly && !periods.length) return '<p class="period-none">No temperature alerts on this day.</p>';
     const issues = findIssues(readings, lastDomain);
     // Box offline or sensor fault now: the last temperature row is not "Now" any more.
     // It ends at the last reading, and the ongoing No data / Sensor fault row comes first.
@@ -777,7 +683,8 @@ function renderAlertPeriods(readings) {
     });
 
     // Device rows: Sensor fault (no measurement) and Offline (no data received).
-    issues.forEach((issue) => {
+    const deviceIssues = alertsOnly ? [] : issues;
+    deviceIssues.forEach((issue) => {
         const fault = issue.type === 'fault';
         const minutes = Math.max(1, Math.round((issue.end - issue.start) / 60000));
         rows.push({
@@ -785,7 +692,7 @@ function renderAlertPeriods(readings) {
             html: `<tr class="${fault ? 'state-fault' : 'state-offline'}">
                 <th scope="row"><span class="state-pill"><span aria-hidden="true">${fault ? ICON.fault : ICON.nodata}</span> ${fault ? 'Sensor fault' : 'No data'}</span></th>
                 <td class="state-peak" data-label="Peak">—</td>
-                <td data-label="How long">${issue.ongoing ? '<span class="now-chip">Now</span>' : formatDuration(minutes)}</td>
+                <td data-label="How long">${formatDuration(minutes)}${issue.ongoing ? ' · ongoing' : ''}</td>
                 <td data-label="Time">${escapeHtml(issue.ongoing ? `since ${clock(issue.start)}` : timeSpan(issue.start, issue.end))}</td>
             </tr>`
         });
@@ -795,7 +702,7 @@ function renderAlertPeriods(readings) {
 
     return `
         <section class="table-wrap" aria-labelledby="state-title" role="region" tabindex="0">
-            ${tableHead('state-title', 'Notification history')}
+            ${tableHead('state-title', alertsOnly ? 'Temperature alerts' : 'All events')}
             <table class="state-table">
                 <thead>
                 <tr>
@@ -818,13 +725,7 @@ function showMessage(container, className, title, text) {
 }
 
 // Time filter (FR-07). The API filters by Irish calendar dates (start_date and end_date, inclusive,
-// by observation time) and pages with before_sequence. "1 hour" asks for the
-// dates it touches and then keeps only the readings in the last hour.
-// Periods: Today (the default), the last hour, or a chosen date.
-const RANGES = {
-    today: {label: 'Today'},
-    hour: {label: '1 hour'},
-};
+// by observation time) and pages with before_sequence.
 let currentRange = {key: 'today'};
 
 // History and Alerts share the chosen period in this browser tab (test 18 Nov, T1-01):
@@ -832,7 +733,7 @@ let currentRange = {key: 'today'};
 const RANGE_KEY = 'tempsafe.period';
 
 function saveRange(range) {
-    if (range.key !== 'date' && range.key !== 'today' && range.key !== 'hour') return;
+    if (range.key !== 'date' && range.key !== 'today') return;
     try {
         sessionStorage.setItem(RANGE_KEY, JSON.stringify(range));
     } catch (error) { /* storage off: each page starts at Today */
@@ -842,7 +743,6 @@ function saveRange(range) {
 (function readSavedRange() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(RANGE_KEY) || 'null');
-        if (saved && (saved.key === 'today' || saved.key === 'hour')) currentRange = {key: saved.key};
         if (saved && saved.key === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(saved.date)) {
             currentRange = {key: 'date', date: saved.date};
         }
@@ -853,29 +753,13 @@ function saveRange(range) {
 // Opened with View from an alert: ?from=…&to=… (milliseconds) shows that time.
 (function readAroundFromUrl() {
     const params = new URLSearchParams(location.search);
+    if (params.get('day') === 'today') currentRange = {key: 'today'};
     const from = Number(params.get('from'));
     const to = Number(params.get('to'));
-    if (Number.isFinite(from) && Number.isFinite(to) && from > 0 && to > from) {
+    if (Number.isFinite(from) && Number.isFinite(to) && from > 0 && from < Date.now() && to > from) {
         currentRange = {key: 'around', from: new Date(from), to: new Date(Math.min(to, Date.now()))};
     }
 })();
-
-function rangeTimes(range) {
-    const now = new Date();
-    if (range.key === 'hour') return {from: new Date(now - 3600 * 1000), to: now};
-    if (range.key === 'today') {
-        const start = new Date(now);
-        start.setHours(0, 0, 0, 0);
-        return {from: start, to: now};
-    }
-    if (range.key === 'date' && range.date) {
-        const start = new Date(`${range.date}T00:00:00`);
-        const end = new Date(start);
-        end.setDate(end.getDate() + 1);
-        return {from: start, to: end};
-    }
-    return null;
-}
 
 // Calendar date in Ireland, e.g. "2026-11-14" (the format the API expects).
 function dublinDate(date) {
@@ -884,13 +768,28 @@ function dublinDate(date) {
     }).format(date);
 }
 
+// Shift calendar dates in UTC so a clock change cannot repeat or skip a day.
+function shiftDay(day, offset) {
+    const date = new Date(day + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+}
+
+function dublinMidnight(day) {
+    const midnight = new Date(day + 'T00:00:00Z');
+    const irishHour = midnight.toLocaleTimeString('en-GB', {
+        timeZone: 'Europe/Dublin', hour: '2-digit', hourCycle: 'h23'
+    });
+    midnight.setUTCHours(-Number(irishHour));
+    return midnight;
+}
+
 // start_date and end_date for the chosen period.
 function rangeDates(range) {
     const now = new Date();
     if (range.key === 'date' && range.date) return {start: range.date, end: range.date};
     if (range.key === 'around') return {start: dublinDate(range.from), end: dublinDate(range.to)};
     if (range.key === 'today') return {start: dublinDate(now), end: dublinDate(now)};
-    if (range.key === 'hour') return {start: dublinDate(new Date(now - 3600 * 1000)), end: dublinDate(now)};
     return null;
 }
 
@@ -905,7 +804,7 @@ function rangeLabel(range) {
             year: 'numeric'
         });
     }
-    return RANGES[range.key] ? RANGES[range.key].label : 'Today';
+    return 'Today';
 }
 
 // Time used to place a reading in a period: observation time, or receipt time
@@ -920,7 +819,6 @@ function readingTime(reading) {
 function periodDomain(range) {
     const now = new Date();
     if (range.key === 'around') return {from: range.from, to: range.to};
-    if (range.key === 'hour') return {from: new Date(now - 3600 * 1000), to: now};
     if (range.key === 'today') {
         const start = new Date(now);
         start.setHours(0, 0, 0, 0);
@@ -963,86 +861,53 @@ function graphWindow(domain, readings) {
     return {from, to};
 }
 
-const HISTORY_DAYS = 30;
-
-function renderFilter() {
+function renderFilter(days) {
     const filter = document.getElementById('history-filter');
-    if (!filter) return;
-    const buttons = Object.entries(RANGES).map(([key, r]) =>
-        `<button type="button" class="filter-btn" data-range="${key}" aria-pressed="${currentRange.key === key}">${r.label}</button>`
-    ).join('');
-    const today = new Date();
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const max = iso(today);
-    // History can be opened for the last 30 days (HISTORY_DAYS).
-    const min = iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (HISTORY_DAYS - 1)));
-    // A saved date outside the last 30 days (or in the future) goes back to Today.
-    if (currentRange.key === 'date' && (currentRange.date < min || currentRange.date > iso(today))) {
-        currentRange = {key: 'today'};
-    }
-    // The day the arrows move from: the chosen date, or today.
-    const shownDay = currentRange.key === 'date' ? currentRange.date
-        : currentRange.key === 'around' ? iso(currentRange.from) : max;
+    const shownDay = rangeDates(currentRange).start;
+    const previous = days.find(day => day < shownDay);
+    const next = days.findLast(day => day > shownDay);
     filter.innerHTML = `
-        <div class="filter-row">
-            <div class="filter-buttons" role="group" aria-label="Period">${buttons}</div>
-            <div class="filter-date">
-                <label for="history-date">Date</label>
-                <div class="date-step">
-                    <button type="button" class="step-btn" id="day-prev" aria-label="Previous day" ${shownDay <= min ? 'disabled' : ''}>←</button>
-                    <input type="date" id="history-date" min="${min}" max="${max}" value="${currentRange.key === 'hour' ? '' : shownDay}">
-                    <button type="button" class="step-btn" id="day-next" aria-label="Next day" ${shownDay >= max ? 'disabled' : ''}>→</button>
-                </div>
-            </div>
+        <p id="history-date-hint" class="date-hint">Last ${HISTORY_DAYS} days</p>
+        <div class="date-step">
+            <button type="button" class="step-btn" id="day-prev" aria-label="Previous day" ${previous ? '' : 'disabled'}>←</button>
+            <label class="date-picker">
+                <span class="visually-hidden">Choose a day</span>
+                <select id="history-date" aria-describedby="history-date-hint"></select>
+            </label>
+            <button type="button" class="step-btn" id="day-next" aria-label="Next day" ${next ? '' : 'disabled'}>→</button>
         </div>`;
 
-    // ← and →: the day before or after the one shown. Today counts as "Today".
-    const goToDay = (day) => {
-        currentRange = day === max ? {key: 'today'} : {key: 'date', date: day};
-        history.replaceState(null, '', location.pathname + location.hash);
-        renderFilter();
-        loadHistory();
-    };
-    const step = (days) => {
-        const d = new Date(`${shownDay}T00:00:00`);
-        d.setDate(d.getDate() + days);
-        return iso(d);
-    };
-    filter.querySelector('#day-prev').addEventListener('click', () => goToDay(step(-1)));
-    filter.querySelector('#day-next').addEventListener('click', () => goToDay(step(1)));
+    const select = filter.querySelector('select');
+    const format = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeZone: 'UTC'});
+    for (const day of days) {
+        select.add(new Option(format.format(new Date(day + 'T12:00:00Z')), day));
+    }
+    select.value = shownDay;
+    if (currentRange.key === 'around') {
+        const prompt = new Option('Alert period', '', false, true);
+        prompt.disabled = true;
+        prompt.hidden = true;
+        select.add(prompt, 0);
+    }
 
-    filter.querySelectorAll('[data-range]').forEach((button) => {
-        button.addEventListener('click', () => {
-            currentRange = {key: button.dataset.range};
-            history.replaceState(null, '', location.pathname + location.hash);
-            renderFilter();
-            loadHistory();
-        });
-    });
-    const dateInput = filter.querySelector('#history-date');
-    dateInput.addEventListener('change', () => {
-        if (!dateInput.value) return;
-        // A typed date outside the last 30 days is not loaded.
-        if (dateInput.value < dateInput.min || dateInput.value > dateInput.max) {
-            dateInput.setCustomValidity(`Choose a date from ${dateInput.min} to ${dateInput.max}.`);
-            dateInput.reportValidity();
-            return;
-        }
-        dateInput.setCustomValidity('');
-        currentRange = {key: 'date', date: dateInput.value};
+    const goToDay = (day) => {
+        const activeId = document.activeElement.id;
+        currentRange = day === dublinDate(new Date()) ? {key: 'today'} : {key: 'date', date: day};
         history.replaceState(null, '', location.pathname + location.hash);
-        renderFilter();
+        renderFilter(days);
+        const active = document.getElementById(activeId);
+        (active && !active.disabled ? active : document.getElementById('history-date')).focus();
         loadHistory();
-    });
+    };
+    filter.querySelector('#day-prev').addEventListener('click', () => goToDay(previous));
+    filter.querySelector('#day-next').addEventListener('click', () => goToDay(next));
+    select.addEventListener('change', () => goToDay(select.value));
 }
 
-// Views (usability: one thing at a time, chosen with a clear button).
-// History shows Graph or Readings. Alerts shows Temperature (too hot / too cold)
-// or Issues (sensor faults and no data). The view is kept in the address
-// (#graph, #readings, #temperature, #issues), so other pages can open the right one.
+// Retain #temperature for links to the full event timeline.
 const PAGE = document.body.dataset.page === 'alerts' ? 'alerts' : 'history';
 const VIEWS = PAGE === 'alerts'
-    ? {temperature: 'Status', issues: 'Issues'}
+    ? {temperature: 'All events', alerts: 'Alerts', issues: 'Issues'}
     : {graph: 'Graph', readings: 'Readings'};
 let currentView = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : Object.keys(VIEWS)[0];
 let lastReadings = null;
@@ -1060,10 +925,7 @@ function statusText(reading) {
 // Download every reading of the chosen period as a CSV file (opens in Excel).
 function downloadCsv() {
     if (!lastReadings || lastReadings.length === 0) return;
-    // Each column names its sensor; the outside value is the reading closest in time (within 45 s).
-    const hasOutside = lastOutside.length > 0;
-    const rows = [['Date', 'Time', 'Inside temperature (°C)', 'Status']
-        .concat(hasOutside ? ['Outside temperature (°C)'] : [])];
+    const rows = [['Date', 'Time', 'Inside temperature (°C)', 'Status']];
     lastReadings.slice().reverse().forEach((r) => {   // oldest first
         const t = readingTime(r);
         const value = readingValue(r);
@@ -1073,10 +935,6 @@ function downloadCsv() {
             value === null ? '' : value.toFixed(1),
             statusText(r),
         ];
-        if (hasOutside) {
-            const o = outsideNear(r);
-            row.push(!o ? '' : o.quality === 'sensor_error' ? 'Sensor fault' : (outsideValue(o) === null ? '' : outsideValue(o).toFixed(1)));
-        }
         rows.push(row);
     });
     const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -1095,19 +953,16 @@ function downloadCsv() {
 function renderViews() {
     const box = document.getElementById('history-views');
     if (!box) return;
-    const csv = PAGE === 'history'
-        ? '<button type="button" class="csv-btn" id="download-csv">Download CSV</button>' : '';
     box.innerHTML = `<div class="views-row"><div class="view-buttons" role="group" aria-label="Show">${
         Object.entries(VIEWS).map(([key, label]) =>
             `<button type="button" class="view-btn" data-view="${key}" aria-pressed="${currentView === key}">${label}</button>`
-        ).join('')}</div>${csv}</div>`;
-    const csvButton = box.querySelector('#download-csv');
-    if (csvButton) csvButton.addEventListener('click', downloadCsv);
+        ).join('')}</div></div>`;
     box.querySelectorAll('[data-view]').forEach((button) => {
         button.addEventListener('click', () => {
             currentView = button.dataset.view;
             history.replaceState(null, '', `#${currentView}`);
             renderViews();
+            box.querySelector('[aria-pressed="true"]').focus();
             showView(false);
         });
     });
@@ -1117,17 +972,23 @@ function showView(focus) {
     const container = document.getElementById('history');
     if (!container || !lastReadings) return;
     let body;
-    if (currentView === 'temperature') {
-        body = renderAlertPeriods(lastReadings);
+    if (currentView === 'temperature' || currentView === 'alerts') {
+        body = renderAlertPeriods(lastReadings, currentView === 'alerts');
     } else if (currentView === 'issues') {
         body = renderIssues(lastReadings, lastDomain);   // table only; the graph is on History
     } else if (currentView === 'readings') {
-        body = renderTable(lastReadings, 'Readings');
+        body = `<button type="button" class="csv-btn" id="download-csv">
+            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/>
+            </svg>Download CSV</button>` +
+            renderTable(lastReadings, 'Readings');
     } else {
         body = renderGraph(lastReadings, graphWindow(lastDomain, lastReadings));
     }
     const note = lastSummary ? `<p class="history-summary">${escapeHtml(lastSummary)}</p>` : '';
     container.innerHTML = note + body;
+    container.querySelector('#download-csv')?.addEventListener('click', downloadCsv);
     const goto = container.querySelector('[data-goto-view]');
     if (goto && !VIEWS[goto.dataset.gotoView]) {
         goto.remove();
@@ -1143,14 +1004,12 @@ function showView(focus) {
 }
 
 // One request to the readings API. Returns null after handling 401 or 404.
-async function fetchPage(query, quiet = false) {
+async function fetchPage(query) {
     const container = document.getElementById('history');
     const response = await fetch(
         `${API_BASE}/boxes/${HISTORY_BOX_ID}/readings?${query}`,
         {headers: {Accept: 'application/json'}}
     );
-    // Outside data is extra: if it cannot be loaded, History still shows the inside data.
-    if (quiet && !response.ok) return [];
     // Not signed in or the session has ended.
     if (response.status === 401) {
         goToSignIn();
@@ -1171,18 +1030,13 @@ async function fetchPage(query, quiet = false) {
 // All readings in a calendar period, page by page (newest first). There is no limit:
 // the graph, Issues and Readings always cover the whole period, however often the box measures.
 
-// sensor: 'inside' (default, the box status) or 'outside' (comparison only). Paging keeps the sensor.
-async function fetchPeriod(dates, times, sensor = 'inside') {
+async function fetchPeriod(dates, times) {
     const all = [];
     let before = null;
-    const outside = sensor === 'outside';
     while (true) {
         let query = `limit=${HISTORY_LIMIT}&start_date=${dates.start}&end_date=${dates.end}`;
-        if (outside) query += '&sensor_location=outside';
         if (before !== null) query += `&before_sequence=${before}`;
-        let page = await fetchPage(query, outside);
-        // An older backend ignores sensor_location: keep only rows that say they are outside.
-        if (outside && page) page = page.filter((r) => r.sensor_location === 'outside');
+        const page = await fetchPage(query);
         if (page === null) return null;
         all.push(...page);
         if (page.length < HISTORY_LIMIT) break;
@@ -1198,12 +1052,12 @@ async function fetchPeriod(dates, times, sensor = 'inside') {
 }
 
 let historyRequest = 0;
-let lastOutside = [];   // outside-sensor readings of the shown period, newest first
 
 async function loadHistory() {
     const container = document.getElementById('history');
     if (!container) return;
 
+    lastReadings = null;
     container.setAttribute('aria-busy', 'true');
     showMessage(container, '', 'Loading…', '');
 
@@ -1214,25 +1068,12 @@ async function loadHistory() {
     saveRange(range);
     const domain = periodDomain(range);
     const dates = rangeDates(range);
-    // Only "1 hour" needs an extra time check after the dates.
-    let times = range.key === 'hour' ? rangeTimes(range) : null;
-    if (range.key === 'around') times = {from: range.from, to: range.to};
+    const times = range.key === 'around' ? {from: range.from, to: range.to} : null;
 
     try {
-        let readings;
-        let outsideReadings = [];
-        if (!dates) {
-            readings = await fetchPage(`limit=${HISTORY_LIMIT}`);
-        } else {
-            // Inside and outside are requested separately, at the same time (dual-sensor API).
-            [readings, outsideReadings] = await Promise.all([
-                fetchPeriod(dates, times),
-                fetchPeriod(dates, times, 'outside').catch(() => []),
-            ]);
-        }
+        let readings = await fetchPeriod(dates, times);
         if (requestId !== historyRequest) return;   // a newer period was chosen meanwhile
         if (readings === null) return;   // already handled (sign-in or no access)
-        outsideReadings = outsideReadings || [];
 
         if (times) {
             const inTimes = (r) => {
@@ -1240,30 +1081,22 @@ async function loadHistory() {
                 return t !== null && t >= times.from && t < times.to;
             };
             readings = readings.filter(inTimes);
-            outsideReadings = outsideReadings.filter(inTimes);
         }
 
         if (readings.length === 0) {
             lastReadings = null;
-            if (range.key === 'hour' && times) {
-                showMessage(container, '', 'No readings in the last 60 minutes',
-                    `${dateRange(times.from, times.to)}, ${clock(times.from)} – ${clock(times.to)}`);
-            } else if (dates) {
-                showMessage(container, '', 'No readings in this period', 'Choose another period.');
-            } else {
-                showMessage(container, '', 'No readings yet', 'Check the box is on.');
-            }
+            showMessage(container, '', range.key === 'around' ? 'No readings in this period' : 'No readings for this day', '');
             return;
         }
 
         lastReadings = readings;
-        lastOutside = outsideReadings;
         lastDomain = domain;
         // No "N readings" line (usability). Only name the alert the user opened with View.
         lastSummary = range.key === 'around' ? rangeLabel(range) : '';
         showView(false);
 
     } catch (error) {
+        if (requestId !== historyRequest) return;
         console.error('History error:', error);
         showMessage(container, 'error', "Can't load", 'Check your internet and refresh.');
     } finally {
@@ -1271,10 +1104,42 @@ async function loadHistory() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-    renderFilter();
-    renderViews();
+let calendarDay;
+let midnightRefresh;
+
+async function refreshCalendar() {
+    const today = dublinDate(new Date());
+    if (calendarDay === today) return;
+    calendarDay = today;
+    clearTimeout(midnightRefresh);
+    midnightRefresh = setTimeout(refreshCalendar, dublinMidnight(shiftDay(today, 1)) - Date.now() + 1);
+    const days = Array.from({length: HISTORY_DAYS}, (_, i) => shiftDay(today, -i));
+    if (currentRange.key === 'date' && !days.includes(currentRange.date)) {
+        currentRange = {key: 'today'};
+    }
+    if (currentRange.key === 'around') {
+        const start = dublinMidnight(days[days.length - 1]);
+        if (currentRange.to <= start) {
+            ++historyRequest;
+            lastReadings = null;
+            renderFilter(days);
+            const container = document.getElementById('history');
+            showMessage(container, '', 'This alert is outside the last seven days', 'Choose a day to view its readings.');
+            container.setAttribute('aria-busy', 'false');
+            return;
+        }
+        if (currentRange.from < start) currentRange.from = start;
+    }
+    renderFilter(days);
     await loadHistory();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    renderViews();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshCalendar();
+    });
+    await refreshCalendar();
     // Opened from a dashboard button: move keyboard and screen reader focus to the view.
     if (location.hash) {
         const container = document.getElementById('history');

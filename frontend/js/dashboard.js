@@ -27,7 +27,7 @@ const STATUS_VIEW = {
         role: 'status'
     },
     sensor_error: {
-        cls: 'alert',
+        cls: 'fault',
         icon: '⚠',
         title: 'Sensor fault',
         role: 'alert'
@@ -105,8 +105,7 @@ function ageText(seconds) {
 let stateSince = null;     // time the current Warning or Alert started (ms)
 let recentReadings = [];   // latest 100 readings, newest first (for the Last hour chart)
 let todayStats = null;     // {min, max, alerts, lastAlert} for today
-let alertBanner = null;    // {low: true/false} while an alert is on
-let recentOutside = [];   // outside sensor, last hour, newest first (comparison only)
+let recentOutside = null;   // newest first; null when the outside status could not be checked
 
 // "4 min", "1 h 20 min", "1 day 16 h", "1 month 3 days" (main.js).
 function shortDuration(ms) {
@@ -119,11 +118,11 @@ async function lastHourReadings(sensor) {
     const outside = sensor === 'outside';
     const where = outside ? '&sensor_location=outside' : '';
     const response = await fetch(`${API_BASE}/boxes/TS-01/readings?limit=100${where}`);
-    if (!response.ok) return outside ? [] : null;
+    if (!response.ok) return null;
     let readings = await response.json();
-    if (!Array.isArray(readings)) return outside ? [] : null;
-    // An older backend ignores sensor_location: keep only rows that say they are outside.
-    if (outside) readings = readings.filter((r) => r.sensor_location === 'outside');
+    if (!Array.isArray(readings)) return null;
+    // Older backends may ignore the sensor filter. Those rows cannot establish outside status.
+    if (outside && readings.some(r => r.sensor_location !== 'outside')) return null;
     const hourAgo = Date.now() - 3600 * 1000;
     for (let page = 0; page < 5 && readings.length && readings.length % 100 === 0; page++) {
         const oldest = readings[readings.length - 1];
@@ -132,24 +131,26 @@ async function lastHourReadings(sensor) {
         if (!more.ok) break;
         const rows = await more.json();
         if (!Array.isArray(rows) || rows.length === 0) break;
+        if (outside && rows.some(r => r.sensor_location !== 'outside')) break;
         readings.push(...rows);
     }
     return readings;
 }
 
-async function loadRecentState() {
+async function loadRecentState(hasInsideReadings = true) {
+    if (Date.now() - lastStateCheck <= 15000) return;
+    lastStateCheck = Date.now();
     try {
         const [readings, outside] = await Promise.all([
-            lastHourReadings('inside'),
-            lastHourReadings('outside').catch(() => []),
+            hasInsideReadings ? lastHourReadings('inside').catch(() => null) : null,
+            lastHourReadings('outside').catch(() => null),
         ]);
-        recentOutside = outside || [];
-        if (!Array.isArray(readings) || readings.length === 0) return;
-        recentReadings = readings;
+        recentOutside = outside;
+        recentReadings = readings || [];
+        stateSince = null;
+        if (!recentReadings.length) return;
         const stateOf = (r) => r.quality === 'valid' ? String(r.temperature_state || '').toLowerCase() : null;
         const current = stateOf(readings[0]);
-        stateSince = null;
-        alertBanner = null;
         if (current === 'warning' || current === 'alert') {
             let first = readings[0];
             for (let i = 1; i < readings.length; i++) {
@@ -158,36 +159,27 @@ async function loadRecentState() {
             }
             stateSince = new Date(first.observed_at).getTime();
         }
-        if (current === 'alert') {
-            const lower = Number(readings[0].profile && readings[0].profile.lower_c);
-            alertBanner = {low: Number.isFinite(lower) && Number(readings[0].temperature_c) <= lower};
-        }
     } catch (error) {
         console.error('Recent state error:', error);
     }
 }
 
-// "Alert: High temperature detected" with a View button (usability test finding 1).
 function renderAlertBanner() {
     const box = document.getElementById('alert-banner');
-    if (!box) return;
-    if (!alertBanner) {
-        box.innerHTML = '';
+    const stats = todayStats?.day === todayLabel() ? todayStats : null;
+    if (!stats) {
+        box.replaceChildren();
+        delete box.dataset.summary;
         return;
     }
-    const text = alertBanner.low ? 'Alert: Low temperature detected' : 'Alert: High temperature detected';
-    if (box.dataset.text === text && box.innerHTML) return;   // already shown
-    box.dataset.text = text;
-    box.innerHTML = `
-        <section aria-labelledby="alert-banner-title" class="unread-alert alert-banner-stacked">
-            <span aria-hidden="true" class="unread-alert-icon">⚠</span>
-            <div class="unread-alert-text">
-                <h2 id="alert-banner-title">${text}</h2>
-            </div>
-            <a class="unread-alert-btn" href="alerts.html">
-                View<span class="visually-hidden"> alerts</span> <span aria-hidden="true">→</span>
-            </a>
-        </section>`;
+    const last = stats.lastAlert ? `<span>· Last at ${formatClock(stats.lastAlert)}</span>` : '';
+    const summary = `${stats.alerts} temperature alert${stats.alerts === 1 ? '' : 's'} today`;
+    if (box.dataset.summary === summary + last) return;
+    box.dataset.summary = summary + last;
+    box.innerHTML = `<div class="day-alerts ${stats.alerts ? 'has-alerts' : ''}">
+        <div><strong>${summary}</strong> ${last}</div>
+        <a href="alerts.html?day=today#alerts">View alerts <span aria-hidden="true">→</span></a>
+    </div>`;
 }
 
 // Show a message when no readings exist.
@@ -196,9 +188,9 @@ function emptyState() {
         <section class="empty" role="status">
             <div class="empty-icon" aria-hidden="true">—</div>
 
-            <h2>No readings yet</h2>
+            <h2>No inside readings yet</h2>
 
-            <p class="muted">Check the box is on.</p>
+            <p class="muted">Waiting for the first measurement from inside the box.</p>
         </section>
     `;
 }
@@ -216,11 +208,6 @@ function noAccessState() {
     `;
 }
 
-// Show the status card and the details.
-// ---- Dashboard panel ----
-// Row of four tiles (status and temperature, today's range, alerts today, last measured),
-// then a "Last hour" chart. The red alert banner stays on top.
-// "16 Nov 2026" in Irish time.
 function dayLabel(date) {
     return date.toLocaleDateString('en-IE', {
         day: 'numeric',
@@ -234,15 +221,6 @@ function todayLabel() {
     return dayLabel(new Date());
 }
 
-function tile(label, value, sub, extraClass = '') {
-    return `
-        <section class="tile ${extraClass}">
-            <h2 class="tile-label">${label}</h2>
-            <div class="tile-value">${value}</div>
-            ${sub ? `<p class="tile-sub">${sub}</p>` : ''}
-        </section>`;
-}
-
 function mainTile(reading) {
     const view = viewFor(reading);
     const live = ['normal', 'warning', 'alert'].includes(reading.status) && reading.ageSeconds !== null;
@@ -251,53 +229,39 @@ function mainTile(reading) {
         : `${reading.temperatureC.toFixed(1)}<small>°C</small>`;
     const forChip = live && ['warning', 'alert'].includes(reading.status) && stateSince
         ? `<span class="status-for">for ${shortDuration(Date.now() - stateSince)}</span>` : '';
-    return `
-        <section class="tile tile-main status ${view.cls}">
-            <div class="status-row">
-                <span aria-hidden="true" class="status-icon">${view.icon}</span>
-                <h2 class="status-title">${view.title}</h2>
-            </div>
-            <div class="value ${live ? '' : 'value-old'}">${value}</div>
-            ${forChip}
-        </section>`;
+    const day = reading.observedDay && reading.observedDay !== todayLabel() ? reading.observedDay + ' · ' : '';
+    const age = reading.ageSeconds !== null && reading.ageSeconds >= 0 ? ` · ${ageText(reading.ageSeconds)}` : '';
+    return `<div class="reading-summary status ${view.cls}">
+        <h2 class="inside-label">Inside the box</h2>
+        <div class="status-row"><span class="status-icon" aria-hidden="true">${view.icon}</span>
+            <strong class="status-title">${view.title}</strong>${forChip}</div>
+        <div class="value ${live ? '' : 'value-old'}">${value}</div>
+        <p class="measured">Last measured ${day}${reading.observedClock || '—'}${age}</p>
+    </div>`;
 }
 
-function todayTiles(reading) {
-    // Two labelled values, so "-3.4 – 30.9" is not read as two minus numbers (test 18 Nov, T2-01).
-    const num = (v) => {
-        const r = Number(v.toFixed(1));   // same rounding as the main tile; -0.04 shows as 0.0, not −0.0
-        return `${r < 0 ? '−' : ''}${Math.abs(r).toFixed(1)}`;
-    };
-    // Today's range is reloaded every minute, so the readings since then are added here.
-    // Otherwise Max could stay below the temperature shown now.
-    let low = todayStats ? todayStats.min : null;
-    let high = todayStats ? todayStats.max : null;
+// Keep the alert classification from the profile in force when each extreme was measured.
+function includeInRange(range, sample) {
+    const value = readingValue(sample);
+    if (value === null) return;
+    const point = {value, alert: alertKind(sample) !== null};
+    if (!range.min || value < range.min.value || (value === range.min.value && point.alert)) range.min = point;
+    if (!range.max || value > range.max.value || (value === range.max.value && point.alert)) range.max = point;
+}
+
+function dailyRange() {
     const today = todayLabel();
-    recentReadings.forEach((r) => {
-        if (r.quality !== 'valid' || r.temperature_c == null) return;
-        const v = Number(r.temperature_c);
-        if (!Number.isFinite(v) || dayLabel(new Date(r.observed_at)) !== today) return;
-        low = low === null ? v : Math.min(low, v);
-        high = high === null ? v : Math.max(high, v);
-    });
-    if (reading.temperatureC !== null && reading.observedDay === today) {
-        low = low === null ? reading.temperatureC : Math.min(low, reading.temperatureC);
-        high = high === null ? reading.temperatureC : Math.max(high, reading.temperatureC);
+    const range = todayStats?.day === today ? {...todayStats.range} : {};
+    for (const sample of [lastData, ...recentReadings]) {
+        if (sample?.observed_at && dayLabel(new Date(sample.observed_at)) === today) includeInRange(range, sample);
     }
-    const range = low !== null
-        ? `<span class="range-pair"><span><small>Min</small> ${num(low)}<small>°C</small></span>` +
-        `<span><small>Max</small> ${num(high)}<small>°C</small></span></span>` : '—';
-    const alerts = todayStats ? String(todayStats.alerts) : '—';
-    const alertSub = todayStats && todayStats.lastAlert ? `last at ${formatClock(todayStats.lastAlert)}` : 'none today';
-    // Not today: show the date as well, so "19:18" is not read as today or yesterday (T1-04).
-    const measured = reading.observedClock || '—';
-    const day = reading.observedDay && reading.observedDay !== todayLabel() ? `${reading.observedDay} · ` : '';
-    const ago = reading.ageSeconds !== null ? `${day}${ageText(reading.ageSeconds)}` : day.replace(' · ', '');
-    return tile("Today's range", range, '') +
-        tile('Alerts today', alerts, alertSub, todayStats && todayStats.alerts ? 'tile-alert' : '') +
-        tile('Last measured', measured, ago);
+    const extreme = (label, point) => {
+        const value = point ? Number(point.value.toFixed(1)).toFixed(1).replace('-', '−') + ' °C' : '—';
+        return `<div><dt>${label}</dt><dd class="${point?.alert ? 'alert' : ''}">${value}</dd></div>`;
+    };
+    return `<section class="daily-range"><h2>Today’s range</h2><dl>
+        ${extreme('Minimum', range.min)}${extreme('Maximum', range.max)}</dl></section>`;
 }
-
 
 // ---- Outside the box (AM2302, comparison only) ----
 // Statuses, alerts, pop-ups and the LED/buzzer stay tied to the inside sensor (dual-sensor handover).
@@ -309,17 +273,54 @@ function outsideOf(r) {
 
 // Latest outside reading and its change over about 2 minutes.
 function outsideTrend() {
-    const latest = recentOutside[0];
+    const latest = recentOutside?.[0];
     if (!latest) return null;
     const time = new Date(latest.observed_at).getTime();
-    const stale = !latest.clock_reliable || Date.now() - time > READING_GAP_MS;
+    const stale = readingGap(latest, {observed_at: new Date().toISOString()});
     const now = outsideOf(latest);
     let change = null;
     if (now !== null) {
-        const older = recentOutside.find((r) => time - new Date(r.observed_at).getTime() >= 120000 && outsideOf(r) !== null);
+        const older = recentOutside.find((r) => time - new Date(r.observed_at).getTime() >= 120000 && r.clock_reliable && outsideOf(r) !== null);
         if (older && time - new Date(older.observed_at).getTime() <= 240000) change = now - outsideOf(older);
     }
     return {latest, now, change, stale, time};
+}
+
+function outsideSensorStatus() {
+    if (recentOutside === null) return {label: 'Status unavailable', detail: 'Could not check the outside sensor.'};
+    const latest = recentOutside[0];
+    if (!latest) return {label: 'No readings yet', detail: 'No outside readings have been received for this box.'};
+
+    const age = Date.now() - Date.parse(latest.observed_at);
+    const timed = latest.clock_reliable && Number.isFinite(age) && age >= 0;
+    const old = (timed ? age : Date.now() - Date.parse(latest.received_at)) > READING_GAP_MS;
+    const value = outsideOf(latest);
+    const when = timed ? formatTime(latest.observed_at) : formatTime(latest.received_at);
+    let detail;
+    if (value === null) {
+        detail = latest.quality === 'sensor_error' ? 'The last report contained a sensor fault.' : 'The last report has no temperature.';
+        detail += ` Received ${formatTime(latest.received_at)}.`;
+    } else {
+        detail = timed ? `Last measured ${value.toFixed(1)} °C on ${when}.`
+            : `Last value ${value.toFixed(1)} °C, received ${when}. The measurement time is unverified.`;
+    }
+    if (old) return {label: 'No recent readings', state: 'issue', detail};
+    if (latest.quality === 'sensor_error') return {label: 'Sensor fault', state: 'issue', detail};
+    if (!timed) return {label: 'Time unverified', detail};
+    if (value === null) return {label: 'Reading unavailable', detail};
+    return {label: 'Reporting', state: 'reporting', detail, value};
+}
+
+function renderOutsideSensor(reading, profile, forecast) {
+    const sensor = document.getElementById('outside-sensor');
+    const status = outsideSensorStatus();
+    const badge = document.getElementById('outside-status');
+    badge.textContent = status.label;
+    badge.dataset.state = status.state || '';
+    document.getElementById('outside-detail').textContent = status.detail;
+    const warmOutside = status.state === 'reporting' && reading?.status === 'normal' && status.value >= profile.warningC;
+    document.getElementById('outside-hint').hidden = !warmOutside || Boolean(forecast);
+    sensor.hidden = false;
 }
 
 // ---- Forecast: when may the inside reach Warning? ----
@@ -356,18 +357,16 @@ function insideRate() {
     return points.reduce((a, p) => a + (p.t - mt) * (p.v - mv), 0) / den;
 }
 
-// The blue card (Hanna, 22 Nov): shown as soon as the OUTSIDE reading is fresh, has reached
-// "Warning from" of the active profile and is rising (at least
-// +0.3°C in 2 minutes). It does not wait for the inside to rise, so it also shows when
-// only the outside AM2302 is heated in a demo. null when the card is not needed.
-function outsideWarm(profile) {
+// Check outside conditions before estimating when the inside may reach Warning.
+function warmingNotice(reading, profile) {
+    if (reading.status !== 'normal') return '';
     const trend = outsideTrend();
-    const warning = profile ? Number(profile.warningC) : NaN;
-    if (!trend || trend.stale || trend.now === null || trend.change === null || !Number.isFinite(warning)) return null;
-    if (!(trend.now >= warning && trend.change >= 0.3)) return null;
-    const inside = recentReadings[0];
-    const insideWarm = !!inside && inside.quality === 'valid' && Number(inside.temperature_c) >= warning;
-    return {outside: trend.now, warning, insideWarm, forecast: warningForecast(warning)};
+    const warning = Number(profile.warningC);
+    if (!trend || trend.stale || trend.now === null || trend.now < warning || trend.change === null || trend.change < 0.3) return '';
+    const forecast = warningForecast(warning);
+    if (forecast === null) return '';
+    return `<p class="warming-notice">At this rate, the temperature inside may reach
+        <strong>${warning} °C ${forecastText(forecast)}</strong>. Check where the box is kept.</p>`;
 }
 
 // The time in the card (lecturer, 22 Nov) is added only when the inside rise is confirmed:
@@ -381,7 +380,7 @@ function warningForecast(warning) {
     if (!(insideC < warning)) return null;
     const rate = insideRate();
     if (rate === null || rate < FORECAST_MIN_RATE) return null;
-    return {inside: insideC, rate, minutes: ((warning - insideC) / rate) * FORECAST_MARGIN};
+    return ((warning - insideC) / rate) * FORECAST_MARGIN;
 }
 
 // "less than a minute", "about 1 minute", "about 3 minutes" (rounded down, never later than measured).
@@ -391,49 +390,9 @@ function forecastText(minutes) {
     return `in about ${n} minute${n === 1 ? '' : 's'}`;
 }
 
-function renderOutsideBanner(profile) {
-    const box = document.getElementById('outside-banner');
-    if (!box) return;
-    const warm = alertBanner ? null : outsideWarm(profile);
-    if (!warm) {
-        box.innerHTML = '';
-        return;
-    }
-    const limit = Number.isInteger(warm.warning) ? String(warm.warning) : warm.warning.toFixed(1);
-    // With a confirmed inside rise the card says when; before that it says why.
-    const text = warm.forecast
-        ? `<h2 id="outside-banner-title">Warning ${forecastText(warm.forecast.minutes)}</h2>
-                <p>Inside is warming fast. Check where the box is kept.</p>
-                <p class="forecast-note">Estimate from the last 2 minutes.</p>`
-        : `<h2 id="outside-banner-title">Outside has reached ${limit}°C and is rising</h2>
-                <p>${warm.insideWarm ? '' : 'The inside may warm up soon. '}Check where the box is kept.</p>`;
-    box.innerHTML = `
-        <section aria-labelledby="outside-banner-title" class="info-banner" role="status">
-            <span aria-hidden="true" class="info-banner-icon">i</span>
-            <div>
-                ${text}
-            </div>
-        </section>`;
-}
-
-// Dashboard tile for the outside sensor. Faults and old data are shown as such, never hidden.
-function outsideTile() {
-    const trend = outsideTrend();
-    if (!trend) return '';
-    if (trend.latest.quality === 'sensor_error') {
-        return tile('Outside the box', '<span class="outside-fault">Sensor fault</span>', 'No outside temperature', 'tile-outside');
-    }
-    if (trend.now === null) return '';
-    const value = `${trend.now.toFixed(1)}<small>°C</small>`;
-    if (trend.stale) {
-        return tile('Outside the box', `<span class="value-old">${value}</span>`,
-            `Last reading ${formatClock(trend.latest.observed_at)}`, 'tile-outside');
-    }
-    // Only the temperature (Hanna, 22 Nov: too many numbers). Rising or not is used by the blue card.
-    return tile('Outside the box', value, '', 'tile-outside');
-}
-
 // Small "Last hour" chart: line coloured by status, dashed limit lines, a few time marks.
+const hourCursor = new TemperatureChartCursor(document.getElementById('dashboard'));
+
 function lastHourChart(profile) {
     const now = Date.now();
     const from = now - 3600 * 1000;
@@ -441,23 +400,17 @@ function lastHourChart(profile) {
         const t = new Date(r.observed_at).getTime();
         return r.clock_reliable && t >= from && t <= now + 30000;
     });
-    const valid = points.filter((r) => r.quality === 'valid' && Number.isFinite(Number(r.temperature_c)));
+    const valid = points.filter((r) => readingValue(r) !== null);
     let body;
-    if (valid.length < 2) {
-        body = '<p class="muted chart-empty">No readings in the last hour.</p>';
+    if (!valid.length) {
+        const message = points.length ? 'No valid temperatures in the last hour.' : 'No readings in the last hour.';
+        body = `<p class="muted chart-empty">${message}</p>`;
     } else {
-        const W = 900, H = 260, L = 44, R = 10, T = 12, B = 34;
+        const compact = window.matchMedia('(max-width: 600px)').matches;
+        const W = compact ? 420 : 680, H = compact ? 212 : 252, L = 36, R = 10, T = 34, B = 30;
         const values = valid.map((r) => Number(r.temperature_c));
-        // Outside the box (comparison only), oldest first, in the same hour.
-        const outsidePts = recentOutside.slice().reverse().filter((r) => {
-            const t = new Date(r.observed_at).getTime();
-            return r.clock_reliable && t >= from && t <= now + 30000;
-        });
-        const outsideVals = outsidePts.map(outsideOf).filter((v) => v !== null);
-        let min = Math.min(...values, ...outsideVals, profile.warningC) - 1;
-        let max = Math.max(...values, ...outsideVals, profile.upperC) + 1;
-        min = Math.floor(min);
-        max = Math.ceil(max);
+        const min = Math.floor(Math.min(...values, profile.warningC) - 1);
+        const max = Math.ceil(Math.max(...values, profile.upperC) + 1);
         const x = (t) => L + (t - from) / (now - from) * (W - L - R);
         const y = (v) => T + (max - v) / (max - min) * (H - T - B);
         const color = (r) => {
@@ -470,82 +423,86 @@ function lastHourChart(profile) {
             svg += `<line class="graph-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>` +
                 `<text class="graph-axis" x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`;
         }
-        [profile.upperC, profile.warningC].forEach((v, i) => {
-            svg += `<line class="${i === 0 ? 'graph-upper' : 'graph-warning'}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
-        });
+        const showLower = profile.lowerC >= min && profile.lowerC <= max;
+        const limitLine = (v, cls) => `<line class="${cls}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
+        svg += limitLine(profile.upperC, 'graph-upper') + limitLine(profile.warningC, 'graph-warning');
+        if (showLower) svg += limitLine(profile.lowerC, 'graph-upper');
         for (let k = 0; k <= 4; k++) {
             const t = from + k * 15 * 60000;
             svg += `<text class="graph-axis" x="${x(t)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}">${formatClock(new Date(t))}</text>`;
         }
-        // Grey band: no data (more than 90 s without a reading). Red band: sensor fault.
-        const band = (t1, t2, cls) => {
+        let bands = '';
+        const band = (t1, t2, cls, label) => {
             const x1 = Math.max(L, x(t1));
             const x2 = Math.min(W - R, x(t2));
-            if (x2 - x1 > 1) svg += `<rect class="${cls}" x="${x1.toFixed(1)}" y="${T}" width="${(x2 - x1).toFixed(1)}" height="${H - T - B}"/>`;
+            if (x2 > x1) bands += `<rect class="${cls}" x="${x1.toFixed(1)}" y="${T}" width="${(x2 - x1).toFixed(1)}" height="${H - T - B}"><title>${label}</title></rect>`;
         };
         const times = points.map((r) => new Date(r.observed_at).getTime());
-        if (times.length && times[0] - from > 90000) band(from, times[0], 'band-nodata');
+        if (times.length && times[0] - from > 90000) band(from, times[0], 'band-nodata', 'No data');
         for (let i = 1; i < points.length; i++) {
-            if (readingGap(points[i - 1], points[i])) band(times[i - 1], times[i], 'band-nodata');
-            if (points[i - 1].quality === 'sensor_error') band(times[i - 1], times[i], 'band-fault');
+            if (readingGap(points[i - 1], points[i])) band(times[i - 1], times[i], 'band-nodata', 'No data');
+            else if (points[i - 1].quality === 'sensor_error') band(times[i - 1], times[i], 'band-fault', 'Sensor fault');
         }
-        if (times.length && now - times[times.length - 1] > 90000) band(times[times.length - 1], now, 'band-nodata');
-        if (!times.length) band(from, now, 'band-nodata');
+        if (times.length && now - times[times.length - 1] > 90000) band(times[times.length - 1], now, 'band-nodata', 'No data');
+        if (!times.length) band(from, now, 'band-nodata', 'No data');
 
         for (let i = 1; i < points.length; i++) {
             const a = points[i - 1];
             const b = points[i];
             const gap = readingGap(a, b);
-            if (gap || a.quality !== 'valid' || b.quality !== 'valid') continue;
+            if (gap || readingValue(a) === null || readingValue(b) === null) continue;
             // The colour changes where the line crosses a limit.
             limitPieces(new Date(a.observed_at).getTime(), Number(a.temperature_c),
-                new Date(b.observed_at).getTime(), Number(b.temperature_c), profile, color(b)).forEach((s) => {
+                new Date(b.observed_at).getTime(), Number(b.temperature_c), readingProfile(b), color(b)).forEach((s) => {
+                if (s.cls === 'line-alert') band(s.t1, s.t2, 'band-alert', 'Alert');
                 svg += `<line class="graph-seg ${s.cls}" x1="${x(s.t1).toFixed(1)}" y1="${y(s.v1).toFixed(1)}" ` +
                     `x2="${x(s.t2).toFixed(1)}" y2="${y(s.v2).toFixed(1)}"/>`;
             });
         }
-        // Outside line: dashed blue, breaks at gaps and outside sensor faults.
-        let outsidePath = '';
-        outsidePts.forEach((r, i) => {
-            const v = outsideOf(r);
-            if (v === null) return;
-            const prev = outsidePts[i - 1];
-            const continues = prev && outsideOf(prev) !== null && !readingGap(prev, r);
-            outsidePath += `${continues ? 'L' : 'M'}${x(new Date(r.observed_at).getTime()).toFixed(1)} ${y(v).toFixed(1)}`;
+        points.forEach((sample, i) => {
+            const value = readingValue(sample);
+            if (value === null) return;
+            const before = points[i - 1], after = points[i + 1];
+            if (before && readingValue(before) !== null && !readingGap(before, sample)) return;
+            if (after && readingValue(after) !== null && !readingGap(sample, after)) return;
+            svg += `<circle class="graph-dot ${color(sample)}" cx="${x(times[i])}" cy="${y(value)}" r="3"/>`;
         });
-        if (outsidePath) svg += `<path class="graph-outside" d="${outsidePath}"/>`;
         const last = valid[valid.length - 1];
-        body = `<svg class="mini-chart" role="img" viewBox="0 0 ${W} ${H}"
-                    aria-label="Temperature in the last hour: lowest ${Math.min(...values).toFixed(1)}°C, highest ${Math.max(...values).toFixed(1)}°C, now ${Number(last.temperature_c).toFixed(1)}°C.">${svg}</svg>`;
-        body += `<ul class="graph-legend mini-legend">
-            <li><span aria-hidden="true" class="legend-line line-normal"></span>Normal</li>
-            <li><span aria-hidden="true" class="legend-line line-warning"></span>Warning</li>
-            <li><span aria-hidden="true" class="legend-line line-alert"></span>Alert</li>
-            ${limitLegend(profile, false)}
-            ${outsidePath ? '<li><span aria-hidden="true" class="legend-outside"></span>Outside the box</li>' : ''}
-            <li><span aria-hidden="true" class="legend-band legend-fault"></span>Sensor fault</li>
-            <li><span aria-hidden="true" class="legend-band legend-nodata"></span>No data</li>
-        </ul>`;
+        const cursor = hourCursor.layer(points, r => Date.parse(r.observed_at), x, y, readingGap,
+            {left: L, right: W - R, top: T, bottom: H - B});
+        body = `<svg class="mini-chart" role="group" viewBox="0 0 ${W} ${H}"
+                    aria-label="Temperature in the last hour: lowest ${Math.min(...values).toFixed(1)}°C, highest ${Math.max(...values).toFixed(1)}°C, last measured ${Number(last.temperature_c).toFixed(1)}°C.">${bands}${svg}${cursor}</svg>`;
+        body += chartLegend(profile, showLower);
     }
     return `
-        <section aria-labelledby="chart-title" class="tile tile-chart">
-            <h2 class="tile-label" id="chart-title">Last hour</h2>
+        <section aria-labelledby="chart-title" class="hour-chart">
+            <h2 id="chart-title">Inside temperature <span>· Last hour</span></h2>
             ${body}
         </section>`;
 }
 
 function renderDashboard(reading, profile) {
     const dashboard = document.getElementById('dashboard');
-    const outside = outsideTile();
-    dashboard.innerHTML = `
-        <div class="tiles ${outside ? 'tiles-5' : ''}">
-            ${mainTile(reading)}
-            ${todayTiles(reading)}
-            ${outside}
-        </div>
-        ${lastHourChart(profile)}`;
+    const forecast = warmingNotice(reading, profile);
+    const selected = hourCursor.samples?.[hourCursor.index];
+    const focused = document.activeElement.matches('.chart-pick');
+    dashboard.innerHTML = `<section class="monitor" aria-label="Inside temperature">
+        <div class="inside-summary">${mainTile(reading)}${forecast}</div>
+        ${lastHourChart(profile)}
+        ${dailyRange()}
+    </section>`;
+    const picker = dashboard.querySelector('.chart-pick');
+    if (picker) {
+        if (focused) picker.focus({preventScroll: true});
+        if (selected) {
+            const index = hourCursor.samples.findIndex(sample => sample.stamp === selected.stamp);
+            if (index !== -1) hourCursor.show(index);
+        }
+    } else {
+        hourCursor.hide();
+    }
+    renderOutsideSensor(reading, profile, forecast);
     renderAlertBanner();
-    renderOutsideBanner(profile);
 }
 
 // Today's lowest and highest temperature and number of alerts (refreshed every minute).
@@ -569,23 +526,22 @@ async function loadToday() {
             if (before !== null && next >= before) break;   // safety: the API did not move back
             before = next;
         }
-        const values = all.filter((r) => r.quality === 'valid').map((r) => Number(r.temperature_c)).filter(Number.isFinite);
+        const range = {};
         let alerts = 0;
         let lastAlert = null;
         const oldestFirst = all.slice().reverse();
         oldestFirst.forEach((r, i) => {
-            const isAlert = String(r.temperature_state || '').toLowerCase() === 'alert';
+            includeInRange(range, r);
+            const kind = alertKind(r);
             const prev = oldestFirst[i - 1];
-            const prevAlert = prev && String(prev.temperature_state || '').toLowerCase() === 'alert' &&
-                !readingGap(prev, r);
-            if (isAlert && !prevAlert) {
+            if (kind && (!prev || alertKind(prev) !== kind || readingGap(prev, r))) {
                 alerts++;
                 lastAlert = r.observed_at;
             }
         });
         todayStats = {
-            min: values.length ? Math.min(...values) : null,
-            max: values.length ? Math.max(...values) : null,
+            day: dayLabel(new Date(today + 'T12:00:00Z')),
+            range,
             alerts,
             lastAlert,
         };
@@ -846,14 +802,25 @@ async function loadTemperature() {
                 'No readings available for this box'
             ) {
                 lastData = null;
+                todayStats = null;
+                lastTodayCheck = 0;
+                renderAlertBanner();
                 showRefreshError(false);
                 dashboard.innerHTML = emptyState();
+                await loadRecentState(false);
+                renderOutsideSensor();
                 return;
             }
 
             // The box does not exist or is not assigned to this user.
             if (errorData.detail === 'Box not found') {
                 lastData = null;
+                todayStats = null;
+                lastTodayCheck = 0;
+                lastStateCheck = 0;
+                recentOutside = null;
+                document.getElementById('outside-sensor').hidden = true;
+                renderAlertBanner();
                 showRefreshError(false);
                 dashboard.innerHTML = noAccessState();
                 return;
@@ -871,11 +838,10 @@ async function loadTemperature() {
 
         // Device contact is optional: if it fails, the reading is still shown.
         lastBox = await loadBox();
-        if (Date.now() - lastStateCheck > 15000) {
-            lastStateCheck = Date.now();
-            await loadRecentState();
-        }
-        if (Date.now() - lastTodayCheck > 60000) {
+        if (!lastData) lastStateCheck = 0;
+        await loadRecentState();
+        const alertChanged = lastData && alertKind(data) !== alertKind(lastData);
+        if (alertChanged || Date.now() - lastTodayCheck > 60000) {
             lastTodayCheck = Date.now();
             await loadToday();
         }
@@ -886,12 +852,14 @@ async function loadTemperature() {
 
     } catch (error) {
         console.error('Dashboard error:', error);
+        recentOutside = null;
 
         // Keep the old data on screen if we have it.
         if (lastData) {
             showLastData();
             showRefreshError(true);
         } else {
+            document.getElementById('outside-sensor').hidden = true;
             dashboard.innerHTML = `
                 <section class="empty" role="alert">
                     <h2>Can't load</h2>

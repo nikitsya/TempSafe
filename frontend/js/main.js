@@ -16,6 +16,17 @@ async function showApiStatus() {
 
 document.addEventListener('DOMContentLoaded', showApiStatus);
 
+document.addEventListener('DOMContentLoaded', async () => {
+    const account = document.querySelector('[data-account-name]');
+    if (!account) return;
+    try {
+        const user = await apiGet('/me');
+        account.textContent = user.username || '';
+    } catch (error) {
+        console.warn('Could not load the account name.', error);
+    }
+});
+
 // Sign out: end the session on the server, then open the sign-in page.
 // The session cookie is HttpOnly, so only the server can remove it. If the
 // server does not confirm sign-out, the user stays on this page and can try again.
@@ -50,6 +61,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// Read a temperature as a number, or null when it is missing or invalid.
+function readingValue(reading) {
+    if (reading.quality !== 'valid') return null;
+    if (reading.temperature_c === null || reading.temperature_c === undefined) return null;
+    const value = Number(reading.temperature_c);
+    return Number.isFinite(value) ? value : null;
+}
+
+// Limits recorded with one reading, or null if they are missing.
+function readingProfile(reading) {
+    const p = reading && reading.profile;
+    if (!p) return null;
+    const profile = {
+        lowerC: Number(p.lower_c),
+        warningC: Number(p.warning_c),
+        upperC: Number(p.upper_c),
+    };
+    return Number.isFinite(profile.lowerC) && Number.isFinite(profile.upperC) ? profile : null;
+}
+
+// Alert kind of one reading: 'high', 'low' or null. Uses the API classification.
+function alertKind(reading) {
+    const v = readingValue(reading);
+    const profile = readingProfile(reading);
+    if (v === null || !profile) return null;
+    const state = String(reading.temperature_state || '').toLowerCase();
+    if (state !== 'alert') return null;
+    return v <= profile.lowerC ? 'low' : 'high';
+}
 
 // Graph line between two readings, split where it crosses a limit, so the colour
 // changes exactly at the limit (FR-05): Alert at or below the minimum or above the
@@ -111,21 +152,29 @@ function readableDuration(minutes) {
 }
 
 
-// Legend items for the limit lines, with their values (test 18 Nov, T1-03):
-// dotted amber = where Warning starts, dashed red = Maximum (and Minimum when shown).
-function limitLegend(limits, showLower) {
-    const fmt = (v) => `${Number(v).toFixed(0) == v ? Number(v).toFixed(0) : Number(v).toFixed(1)}°C`;
-    let html = '';
-    if (limits && Number.isFinite(Number(limits.warningC))) {
-        html += `<li><span class="legend-warning-line" aria-hidden="true"></span>Warning from ${fmt(limits.warningC)}</li>`;
+// Use the same fill as the plotted interval for each event key.
+function chartLegend(limits, showLower, {alert = true, fault = true, noData = true} = {}) {
+    const items = [];
+    if (Number.isFinite(limits?.warningC)) {
+        items.push(`<li><span class="legend-warning-line" aria-hidden="true"></span>Warning from ${limits.warningC}°C</li>`);
     }
-    if (limits && Number.isFinite(Number(limits.upperC))) {
-        html += `<li><span class="legend-upper" aria-hidden="true"></span>Maximum ${fmt(limits.upperC)}</li>`;
+    if (Number.isFinite(limits?.upperC)) {
+        items.push(`<li><span class="legend-upper" aria-hidden="true"></span>Maximum ${limits.upperC}°C</li>`);
     }
-    if (showLower && limits && Number.isFinite(Number(limits.lowerC))) {
-        html += `<li><span class="legend-upper" aria-hidden="true"></span>Minimum ${fmt(limits.lowerC)}</li>`;
+    if (showLower && Number.isFinite(limits?.lowerC)) {
+        items.push(`<li><span class="legend-upper" aria-hidden="true"></span>Minimum ${limits.lowerC}°C</li>`);
     }
-    return html || '<li><span class="legend-upper" aria-hidden="true"></span>Limit</li>';
+    const bands = [
+        [alert, 'band-alert', 'Alert'],
+        [fault, 'band-fault', 'Sensor fault'],
+        [noData, 'band-nodata', 'No data'],
+    ];
+    for (const [shown, cls, label] of bands) {
+        if (shown) {
+            items.push(`<li><svg aria-hidden="true" width="18" height="12"><rect class="${cls}" width="18" height="12" rx="2"/></svg>${label}</li>`);
+        }
+    }
+    return items.length ? `<ul class="graph-legend" aria-label="Temperature limits and events">${items.join('')}</ul>` : '';
 }
 
 
