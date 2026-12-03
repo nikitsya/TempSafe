@@ -14,8 +14,8 @@ alerts, the two graphs, the History table and its CSV export.
 ## November design and bench evidence
 
 The following design, screenshots and figures document the PR #33 interface and the
-20 November heating experiment, including the original blue card and dual-sensor graphs.
-**Based on:** Hanna's external temperature experiment on branch `feature/external-temperature-sensor`
+20 November heating experiment, including the original blue card and dual-sensor graphs. **Based on:** Hanna's external
+temperature experiment on branch `feature/external-temperature-sensor`
 (`docs/testing/hardware/external-temperature-experiment.md`; AM2302 outside the box, SCD41 inside) and Nikita's
 [dual-sensor rollout and frontend handover](../../operations/dual-sensor-rollout.md#frontend-handover).
 
