@@ -4,7 +4,7 @@ The web interface of TempSafe, built with plain HTML, CSS and JavaScript (no bui
 The latest layout changes are recorded in
 the [comparison with Alpha](../docs/presentation/changes-since-alpha.md).
 The [UI mock-ups](../docs/design/ui/ui-design.md) describe the wider target design.
-The [Figma examples](../ui-example/README.md) show the design prototype. FastAPI serves
+The [Figma layouts](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down) show the design prototype. FastAPI serves
 the application in this directory.
 Sign-in and sign-out use the backend session API. The dashboard and history request readings for
 prototype box `TS-01`; the signed-in user must have access to that box. The dashboard polls every
