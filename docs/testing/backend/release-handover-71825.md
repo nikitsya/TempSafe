@@ -61,11 +61,28 @@ The backend sent one delivery to the simulated provider for the assigned user's 
 high reading produced no additional delivery. After recovery the history API still returned all four sample IDs with
 their original observation times and both Alert readings, including the 29.50 °C peak.
 
+Replaying those four readings in local Chrome with the release frontend showed one Alert at 17:33 with a peak of
+29.5 °C in **Alerts → Status**. **History → Readings** showed both Alert readings at 17:33:26 and 17:33:29 and the
+return to Normal at 17:33:32. The browser used replayed API responses for this check.
+
+## Production deployment
+
+On 3 December 2026 at 17:40 UTC, the hosted service moved from `b0ec450` to
+[`f4cc7c1`](https://github.com/nikitsya/TempSafe/commit/f4cc7c1055ec957b57ba47f6f975007efb126152).
+The deployed application code matches the tested commit. The additional commit contains this handover report.
+Before deployment, the compressed MySQL backup passed its integrity checks. Migrations 008 and 009 and the VAPID
+configuration were already present.
+
+After restart, public HTTPS returned 200 for health, the service worker and the manifest. The published Web Push
+scripts, settings page and stylesheet matched the release. The protected public-key endpoint returned 401 for an
+anonymous request. The service account could read the matching VAPID key pair and query all three push tables.
+MySQL was healthy and the application had an established MQTT connection. There were 913 readings before and
+after deployment and zero registered push subscriptions at the time of verification.
+
 ## Remaining handover checks
 
 - On a supported phone, sign in as the assigned user, enable notifications and close the tab. Trigger a fresh Alert on
   the test box and record the sample ID, observation time and actual receipt time.
   The [delivery guide](../../operations/web-push.md#delivery-checks) sets a 60-second target.
-- Return the test box to Normal and confirm the Alert time and peak on the history screen. This run verified those
-  values through the API.
+- Return the test box to Normal and match the phone notification to the same episode in the hosted history.
 - Link this report from Scrumwise item #71825 when it is available to the team.
