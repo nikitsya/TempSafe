@@ -155,15 +155,16 @@ function readableDuration(minutes) {
 // Use the same fill as the plotted interval for each event key.
 function chartLegend(limits, showLower, {alert = true, fault = true, noData = true} = {}) {
     const items = [];
-    if (Number.isFinite(limits?.warningC)) {
-        items.push(`<li><span class="legend-warning-line" aria-hidden="true"></span>Warning from ${limits.warningC}°C</li>`);
-    }
-    if (Number.isFinite(limits?.upperC)) {
-        items.push(`<li><span class="legend-upper" aria-hidden="true"></span>Maximum ${limits.upperC}°C</li>`);
-    }
-    if (showLower && Number.isFinite(limits?.lowerC)) {
-        items.push(`<li><span class="legend-upper" aria-hidden="true"></span>Minimum ${limits.lowerC}°C</li>`);
-    }
+    const profiles = Array.isArray(limits) ? limits : [limits];
+    const addLimit = (key, label, cls) => {
+        const values = [...new Set(profiles.map(profile => profile?.[key]).filter(Number.isFinite))];
+        if (values.length) {
+            items.push(`<li><span class="${cls}" aria-hidden="true"></span>${label} ${values.join(' / ')}°C</li>`);
+        }
+    };
+    addLimit('warningC', 'Warning from', 'legend-warning-line');
+    addLimit('upperC', 'Maximum', 'legend-upper');
+    if (showLower) addLimit('lowerC', 'Minimum', 'legend-upper');
     const bands = [
         [alert, 'band-alert', 'Alert'],
         [fault, 'band-fault', 'Sensor fault'],

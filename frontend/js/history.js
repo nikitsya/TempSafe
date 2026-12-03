@@ -222,8 +222,28 @@ function timeTicks(from, to) {
 // - The °C scale fits the readings and the limit lines of the chosen period.
 const BIG_GAP_MS = 30 * 60000;
 
+function recordedLimitPeriods(points) {
+    const periods = [];
+    for (const [i, reading] of points.entries()) {
+        const profile = readingProfile(reading);
+        const time = readingTime(reading).getTime();
+        const previous = periods.at(-1);
+        if (previous) {
+            const limits = previous.profile;
+            if (limits?.lowerC === profile?.lowerC && limits?.warningC === profile?.warningC &&
+                limits?.upperC === profile?.upperC) {
+                previous.end = time;
+                continue;
+            }
+            // The new limits are first known at this sample. A gap leaves the change time unknown.
+            if (!hasGap(points[i - 1], reading)) previous.end = time;
+        }
+        periods.push({first: reading, start: time, end: time, profile});
+    }
+    return periods;
+}
+
 function renderGraph(readings, domain) {
-    const profile = readingProfile(readings[0]);   // limits of the newest reading
     const points = readings.slice().reverse().filter((r) => readingTime(r));   // oldest first
     const known = points.map(readingValue).filter((v) => v !== null);
     const issues = findIssues(readings, domain);
@@ -308,11 +328,13 @@ function renderGraph(readings, domain) {
     };
 
     // 3. Temperature scale.
-    const limits = [];
-    if (profile && Number.isFinite(profile.warningC)) limits.push(profile.warningC);
-    if (profile && Number.isFinite(profile.upperC)) limits.push(profile.upperC);
-    const showLower = profile && Number.isFinite(profile.lowerC) && Math.min(...known) - 3 <= profile.lowerC;
-    if (showLower) limits.push(profile.lowerC);
+    const periods = recordedLimitPeriods(points);
+    const profiles = periods.map(period => period.profile).filter(Boolean);
+    const lowest = Math.min(...known);
+    const showLower = profiles.some(profile => lowest - 3 <= profile.lowerC);
+    const limits = profiles.flatMap(profile => showLower
+        ? [profile.lowerC, profile.warningC, profile.upperC]
+        : [profile.warningC, profile.upperC]).filter(Number.isFinite);
     let min = Math.min(...known, ...limits) - 1;
     let max = Math.max(...known, ...limits) + 1;
     const step = niceStep(max - min);
@@ -382,14 +404,18 @@ function renderGraph(readings, domain) {
     svg += `<text x="${L}" y="${plotTop - 14}" class="graph-axis-title">°C</text>`;
     svg += `<text x="${W - R}" y="${H - 8}" text-anchor="end" class="graph-axis-title">Time</text>`;
 
-    // Limit lines with labels.
-    // Limit lines only (no text on the graph; the legend explains them).
-    const limitLine = (value, cls, text) => {
-        svg += `<line x1="${L}" x2="${W - R}" y1="${y(value)}" y2="${y(value)}" class="${cls}"><title>${text}</title></line>`;
-    };
-    if (profile && Number.isFinite(profile.upperC)) limitLine(profile.upperC, 'graph-upper', `Upper limit ${profile.upperC}°C`);
-    if (profile && Number.isFinite(profile.warningC)) limitLine(profile.warningC, 'graph-warning', `Warning ${profile.warningC}°C`);
-    if (showLower) limitLine(profile.lowerC, 'graph-upper', `Lower limit ${profile.lowerC}°C`);
+    for (const {start, end, profile} of periods) {
+        if (!profile) continue;
+        const x1 = periods.length === 1 ? L : x(start);
+        const x2 = periods.length === 1 ? W - R : x(end);
+        const limitLine = (value, cls, label) => {
+            if (!Number.isFinite(value)) return;
+            svg += `<line x1="${x1}" x2="${x2}" y1="${y(value)}" y2="${y(value)}" class="${cls}" stroke-linecap="round"><title>${label} ${value}°C</title></line>`;
+        };
+        limitLine(profile.upperC, 'graph-upper', 'Upper limit');
+        limitLine(profile.warningC, 'graph-warning', 'Warning');
+        if (showLower) limitLine(profile.lowerC, 'graph-upper', 'Lower limit');
+    }
 
     // Temperature line coloured by status: green Normal, amber Warning, red Alert.
     // The colour changes where the line crosses a limit. No line across gaps or faults.
@@ -401,7 +427,7 @@ function renderGraph(readings, domain) {
         const v = readingValue(r);
         const prev = points[i - 1];
         if (v === null || !prev || readingValue(prev) === null || hasGap(prev, r)) return;
-        limitPieces(ms(prev), readingValue(prev), ms(r), v, readingProfile(r) || profile, stateClass(r)).forEach((s) => {
+        limitPieces(ms(prev), readingValue(prev), ms(r), v, readingProfile(prev), stateClass(prev)).forEach((s) => {
             if (s.cls === 'line-alert') {
                 alertBands += `<rect class="band-alert" x="${x(s.t1)}" y="${plotTop}" width="${x(s.t2) - x(s.t1)}" height="${plotBottom - plotTop}"/>`;
             }
@@ -410,7 +436,8 @@ function renderGraph(readings, domain) {
         });
     });
 
-    // A reading with no neighbour is drawn as a dot, so it is not lost.
+    // Mark isolated readings and the first sample classified under changed limits.
+    const changes = new Set(periods.slice(1).map(period => period.first));
     points.forEach((r, i) => {
         const v = readingValue(r);
         if (v === null) return;
@@ -420,7 +447,7 @@ function renderGraph(readings, domain) {
         const joined = (n) => n && readingValue(n) !== null;
         const alone = !(joined(points[i - 1]) && !hasGap(points[i - 1], r)) &&
             !(joined(points[i + 1]) && !hasGap(r, points[i + 1]));
-        if (alone) svg += `<circle cx="${cx}" cy="${cy}" r="4" class="graph-dot ${stateClass(r)}"/>`;
+        if (alone || changes.has(r)) svg += `<circle cx="${cx}" cy="${cy}" r="4" class="graph-dot ${stateClass(r)}"/>`;
     });
 
     // Text summary for screen readers.
@@ -452,7 +479,7 @@ function renderGraph(readings, domain) {
         bottom: plotBottom
     })}
             </svg>
-            ${chartLegend(profile, showLower, {alert: Boolean(alertBands), fault: faults > 0, noData: noData > 0})}
+            ${chartLegend(profiles, showLower, {alert: Boolean(alertBands), fault: faults > 0, noData: noData > 0})}
         </figure>`;
 }
 
