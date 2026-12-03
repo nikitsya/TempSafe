@@ -30,7 +30,9 @@ or password-reset form. See the [deployment notes](../docs/operations/deployment
 | `js/dashboard.js`      | Dashboard status, details, freshness and automatic refresh      |
 | `js/history.js`        | Periods, graph with issue bands, readings, alerts and issues    |
 | `js/settings.js`       | Limits form, checks, confirmation step and save request         |
-| `js/notifications.js`  | Pop-ups and browser notifications when an alert starts and ends |
+| `js/notifications.js`  | Pop-ups and browser notifications when an alert starts and ends; Web Push subscription |
+| `js/sw.js`             | Service worker: shows Web Push notifications when the TempSafe tab is closed |
+| `js/manifest.json`     | Web app manifest for Add to Home Screen (needed for Web Push on iPhone) |
 | `js/signin.js`         | Form validation, login request and sign-in messages             |
 
 ## Authentication behaviour
@@ -107,6 +109,28 @@ ends ("Back in range — 22.8°C"). The server classifies each inside reading us
 pop-up on the website and, if the **Notifications** switch in Settings is on,
 as a browser notification; clicking it opens Alerts.
 On a first visit only an alert that is still on is announced. The state is stored in the browser.
-The backend provides [Web Push subscriptions and delivery](../docs/operations/web-push.md).
-Closed-tab notifications still require the frontend to register a service worker, subscribe
-the browser and display incoming push messages.
+
+### Web Push (tab closed)
+
+When the **Notifications** switch is turned on, the browser asks for permission. After consent the page
+gets the server key (`GET /api/push/public-key`), subscribes with `pushManager` and sends the subscription
+to `POST /api/push/subscriptions`. The returned `id` is kept in the browser. If permission is refused the
+switch stays off. The [backend](../docs/operations/web-push.md) pushes when the inside temperature changes
+to Warning or Alert.
+
+- `js/sw.js` shows the notification: `TS-01: Alert` and *26.4°C at 14:32. Open TempSafe to check the box.*
+  The tag is the `sample_id`, so a repeated delivery of the same event replaces the notification instead of
+  adding a second one. A tap opens the Dashboard.
+- No double alert with a tab open: while a TempSafe tab is visible the worker shows no notification and the
+  page shows it (Alert pop-up, and a Warning pop-up for a pushed Warning). With Web Push on, the page itself no
+  longer makes a browser notification for Alert, because the push already covers it. Back in range, Sensor
+  fault, Offline and Back online are not pushed and stay as before. Safari needs a notification for every push,
+  so there it is always shown.
+- Switch off or **Sign out**: `DELETE /api/push/subscriptions/{id}`, then `unsubscribe()` in the browser.
+  On sign-out this happens before `POST /api/logout`, and the switch is set to off.
+- The worker is in `/js/` because the server serves only `/js` and `/css` as files. It does not control the
+  pages, which push does not need.
+- If someone else signs in on the same browser without the previous person signing out, the old
+  subscription is not moved to the new account. The new person turns the switch on to get alerts.
+- iPhone and iPad: Web Push works only after **Add to Home Screen**; Settings says so. `js/manifest.json`
+  makes the site a home-screen web app (icons to be added with the TempSafe icon).

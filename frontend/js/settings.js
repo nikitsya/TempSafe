@@ -272,10 +272,24 @@ const NOTIFY_HELP = {
 
 // Why notifications are useful, shown before the browser asks (task #71840, web-push-permission-flow.md).
 const NOTIFY_WHY = {
-    off: 'Get a message from this browser when the box goes into Alert or back in range, even on another tab. ' +
+    off: 'Get a message on this device when the box goes into Warning or Alert, even when TempSafe is closed. ' +
         'Your browser will ask for permission when you turn this on.',
-    on: 'This browser shows a message when the box goes into Alert or back in range.'
+    on: 'This device gets a message when the box goes into Warning or Alert, even when TempSafe is closed.',
+    // Permission given, but Web Push is not available (browser or server): only while the site is open.
+    tabOnly: 'This browser shows a message when the box goes into Alert or back in range while TempSafe is open. ' +
+        'Messages with TempSafe closed are not available here.',
+    // iPhone and iPad: Web Push works only from the home screen (Share, then Add to Home Screen).
+    ios: 'This browser shows a message while TempSafe is open. On iPhone, add TempSafe to the home screen ' +
+        '(Share, then Add to Home Screen) to get messages with it closed.'
 };
+
+function notifyWhy(on) {
+    if (!on) return NOTIFY_WHY.off;
+    if (pushState === 'on') return NOTIFY_WHY.on;
+    if (pushState === 'off') return NOTIFY_WHY.on;   // still connecting
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    return ios && pushState === 'unsupported' ? NOTIFY_WHY.ios : NOTIFY_WHY.tabOnly;
+}
 
 function renderNotifications() {
     const box = document.getElementById('notify-box');
@@ -293,13 +307,13 @@ function renderNotifications() {
             </button>
         </div>
         ${disabled ? `<p class="muted switch-help" id="notify-help">${NOTIFY_HELP[state]}</p>`
-        : `<p class="muted switch-help" id="notify-why">${on ? NOTIFY_WHY.on : NOTIFY_WHY.off}</p>`}`;
+        : `<p class="muted switch-help" id="notify-why">${notifyWhy(on)}</p>`}`;
 
     const toggle = document.getElementById('notify-switch');
     toggle.addEventListener('click', async () => {
         toggle.disabled = true;
         if (notificationState() === 'on') {
-            turnNotificationsOff();
+            await turnNotificationsOff();
         } else {
             await turnNotificationsOn();
         }
@@ -307,6 +321,12 @@ function renderNotifications() {
         document.getElementById('notify-switch').focus();
     });
 }
+
+// Web Push connected or not (notifications.js): update the text under the switch.
+document.addEventListener('tempsafe-push-state', () => {
+    const toggle = document.getElementById('notify-switch');
+    if (toggle && !toggle.disabled) renderNotifications();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     renderNotifications();

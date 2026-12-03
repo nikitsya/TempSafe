@@ -14,9 +14,9 @@ backend service environment before restarting it:
 
 ## Browser integration
 
-The current frontend polls while a signed-in page is open. Closed-tab delivery
-still requires a service worker and browser subscription registration. Use the
-signed-in session to implement the following flow.
+The frontend implements this flow in `frontend/js/notifications.js` and the
+service worker `frontend/js/sw.js` (see the
+[permission flow](../design/ui/web-push-permission-flow.md)).
 
 1. Fetch `GET /api/push/public-key` and pass the decoded `applicationServerKey`
    to the service worker registration's push manager when enabling notifications.
