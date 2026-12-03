@@ -270,7 +270,17 @@ the 28 November events show. The 18 November report highlighted this boundary. C
 its line on the graph, and the wording explains the rule independently of
 colour. [Threshold design suggestion T1-07](../testing/web/sprint-9-frontend-test-2026-11-18.md)
 
-**Save limits** lets users compare the previous and proposed values before confirming. The form checks their order. The
-minimum must be below the warning threshold, and the warning threshold must be below the maximum. Once confirmed, the
-new profile applies to subsequent readings after the box receives the update. An episode from yesterday can still be
-reviewed against the limits in force when it was measured.
+### Reviewing a change before saving
+
+In the earlier Settings screen, raising the maximum by one degree meant comparing two lines that each listed all three
+limits. **Review limits** now opens a comparison that shows only the values being changed. In this example, the single
+row shows **Maximum** going from **25 °C** to **26 °C**. **Back to edit** keeps the values the user has entered. **Save
+limits** confirms the change.
+
+| Earlier confirmation in Settings                                                                                                                                                                                                                                          | Updated confirmation in Settings                                                                                                                                                                                                                                             |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| <a href="changes-since-alpha/settings-limit-review-before.png"><img src="changes-since-alpha/settings-limit-review-before.png" width="350" alt="Earlier confirmation. The Now and New lines each list all three limits. Only the maximum changes, from 25 to 26 °C."></a> | <a href="changes-since-alpha/settings-limit-review-after.png"><img src="changes-since-alpha/settings-limit-review-after.png" width="350" alt="Updated confirmation. One Maximum row shows 25 °C under Current and 26 °C under New, above Back to edit and Save limits."></a> |
+
+The form checks that the minimum is below the warning threshold and that the warning threshold is below the maximum.
+Once the box receives the update, the new limits apply to subsequent readings. Yesterday’s readings keep the limits
+that applied when they were measured.

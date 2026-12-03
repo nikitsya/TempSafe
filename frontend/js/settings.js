@@ -7,7 +7,11 @@ const SETTINGS_BOX_ID = 'TS-01';
 const CONFIG_URL = `${API_BASE}/boxes/${SETTINGS_BOX_ID}/configuration`;
 
 let currentLimits = null;   // limits saved on the server, or null if none yet
-let pendingLimits = null;   // limits waiting for "Confirm"
+const limitFields = [
+    {id: 'lower', label: 'Minimum', hint: 'Alert at or below this value.'},
+    {id: 'warning', label: 'Warning from', hint: 'Warning from this value up to and including the maximum.'},
+    {id: 'upper', label: 'Maximum', hint: 'Alert above this value.'}
+];
 
 function escapeText(text) {
     return String(text)
@@ -36,20 +40,14 @@ function showSettingsMessage(kind, title, text) {
         </div>`;
 }
 
-function limitsSummary(limits) {
-    return `Minimum ${shortNumber(limits.lower_c)}°C · ` +
-        `Warning from ${shortNumber(limits.warning_c)}°C · ` +
-        `Maximum ${shortNumber(limits.upper_c)}°C`;
-}
-
-function field(id, label, value, hint) {
+function field({id, label, hint}, value) {
     const marker = id === 'warning' ? 'legend-warning-line' : 'legend-upper';
     return `
         <div class="limit-field">
             <label for="${id}"><span class="${marker}" aria-hidden="true"></span>${label}<span class="visually-hidden"> in degrees Celsius</span></label>
             <div class="limit-input">
-                <input id="${id}" inputmode="decimal" type="number" step="0.1" min="-40" max="80"
-                       required aria-describedby="${id}-hint ${id}-error" value="${value}">
+                <input id="${id}" inputmode="decimal" type="number" step="0.01" min="-40" max="80"
+                       required aria-describedby="${id}-hint ${id}-error" value="${value == null ? '' : shortNumber(value)}">
                 <span aria-hidden="true">°C</span>
             </div>
             <p class="limit-hint" id="${id}-hint">${hint}</p>
@@ -57,26 +55,32 @@ function field(id, label, value, hint) {
         </div>`;
 }
 
-function renderForm() {
+function renderForm(limits = currentLimits) {
     const section = document.getElementById('settings');
-    const limits = currentLimits || {lower_c: '', warning_c: '', upper_c: '', source_note: ''};
-    const now = currentLimits ? '' : '<p class="limits-now"><strong>No limits set yet.</strong></p>';
+    const now = limits ? '' : '<p class="limits-now"><strong>No limits set yet.</strong></p>';
 
     section.innerHTML = `
-        <h2 class="panel-title" id="limits-title">Temperature limits</h2>
-        ${now}
+        <h2 class="panel-title" id="limits-title" tabindex="-1">Temperature limits</h2>
         <form id="limits-form" novalidate>
+            ${now}
             <div class="limit-grid">
-                ${field('lower', 'Minimum', limits.lower_c === '' ? '' : shortNumber(limits.lower_c), 'Alert at or below this value.')}
-                ${field('warning', 'Warning from', limits.warning_c === '' ? '' : shortNumber(limits.warning_c), 'Warning from this value up to and including the maximum.')}
-                ${field('upper', 'Maximum', limits.upper_c === '' ? '' : shortNumber(limits.upper_c), 'Alert above this value.')}
+                ${limitFields.map(f => field(f, limits?.[f.id + '_c'])).join('')}
             </div>
-            <button class="btn" type="submit">Save limits</button>
+            <div class="limit-actions"><button class="btn" type="submit">Review limits</button></div>
         </form>
         <div id="confirm-box"></div>`;
     section.setAttribute('aria-busy', 'false');
 
-    document.getElementById('limits-form').addEventListener('submit', (event) => {
+    const form = document.getElementById('limits-form');
+
+    function updateReviewButton() {
+        form.querySelector('[type="submit"]').disabled = currentLimits !== null &&
+            limitFields.every(({id}) => form.elements[id].valueAsNumber === Number(currentLimits[id + '_c']));
+    }
+
+    updateReviewButton();
+    form.addEventListener('input', updateReviewButton);
+    form.addEventListener('submit', (event) => {
         event.preventDefault();
         checkForm();
     });
@@ -100,7 +104,7 @@ function readLimit(id) {
     const value = Number(raw);
     if (!Number.isFinite(value)) return {error: 'Enter a number.'};
     if (value < -40 || value > 80) return {error: 'Use -40 to 80°C.'};
-    if (Math.round(value * 100) !== value * 100) return {error: 'Use up to 2 decimals.'};
+    if (Number(value.toFixed(2)) !== value) return {error: 'Use up to 2 decimals.'};
     return {value};
 }
 
@@ -129,50 +133,60 @@ function checkForm() {
         return;
     }
 
-    pendingLimits = {
+    showConfirm({
         lower_c: lower.value.toFixed(2),
         warning_c: warning.value.toFixed(2),
         upper_c: upper.value.toFixed(2),
         // The API keeps a note with every limits profile; the user does not type one.
         source_note: 'Set on the TEMPSAFE website'
-    };
-    showConfirm();
-}
-
-// Second step, so limits are not changed by mistake.
-function showConfirm() {
-    const box = document.getElementById('confirm-box');
-    const before = currentLimits ? limitsSummary(currentLimits) : 'No limits';
-    box.innerHTML = `
-        <section aria-labelledby="confirm-title" class="confirm" tabindex="-1" id="confirm-panel">
-            <h3 id="confirm-title">Change the limits?</h3>
-            <dl class="kv">
-                <dt>Now</dt><dd>${escapeText(before)}</dd>
-                <dt>New</dt><dd><strong>${escapeText(limitsSummary(pendingLimits))}</strong></dd>
-            </dl>
-            <div class="confirm-buttons">
-                <button class="btn" id="confirm-save" type="button">Confirm</button>
-                <button class="btn btn-secondary" id="confirm-cancel" type="button">Cancel</button>
-            </div>
-        </section>`;
-    document.getElementById('confirm-panel').focus();
-    document.getElementById('confirm-save').addEventListener('click', saveLimits);
-    document.getElementById('confirm-cancel').addEventListener('click', () => {
-        pendingLimits = null;
-        box.innerHTML = '';
-        document.getElementById('lower').focus();
     });
 }
 
-async function saveLimits() {
+// Second step, so limits are not changed by mistake.
+function showConfirm(proposed) {
+    const changes = limitFields.filter(({id}) => !currentLimits ||
+        Number(currentLimits[id + '_c']) !== Number(proposed[id + '_c']));
+    if (!changes.length) return;
+    const title = document.getElementById('limits-title');
+    const form = document.getElementById('limits-form');
+    const box = document.getElementById('confirm-box');
+    form.hidden = true;
+    title.textContent = 'Review temperature limits';
+    box.innerHTML = `
+        <table class="limit-comparison" aria-labelledby="limits-title">
+            <thead><tr><th scope="col">Limit</th>${currentLimits ? '<th scope="col">Current</th>' : ''}<th scope="col">New</th></tr></thead>
+            <tbody>${changes.map(({id, label}) => {
+        const key = id + '_c';
+        return `<tr><th scope="row">${label}</th>
+                    ${currentLimits ? `<td>${shortNumber(currentLimits[key])} °C</td>` : ''}
+                    <td><strong>${shortNumber(proposed[key])} °C</strong></td></tr>`;
+    }).join('')}</tbody>
+        </table>
+        <div class="limit-actions">
+            <button class="btn btn-secondary" id="confirm-cancel" type="button">Back to edit</button>
+            <button class="btn" id="confirm-save" type="button">Save limits</button>
+        </div>`;
+    title.focus();
+    document.getElementById('confirm-save').addEventListener('click', () => saveLimits(proposed));
+    document.getElementById('confirm-cancel').addEventListener('click', () => {
+        box.innerHTML = '';
+        title.textContent = 'Temperature limits';
+        form.hidden = false;
+        form.elements[changes[0].id].focus();
+    });
+}
+
+async function saveLimits(proposed) {
     const button = document.getElementById('confirm-save');
+    const back = document.getElementById('confirm-cancel');
     button.disabled = true;
+    back.disabled = true;
     button.textContent = 'Saving…';
     try {
         const response = await fetch(CONFIG_URL, {
             method: 'PUT',
             headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-            body: JSON.stringify(pendingLimits)
+            body: JSON.stringify(proposed)
         });
         if (response.status === 401) {
             goToSignIn();
@@ -184,14 +198,13 @@ async function saveLimits() {
         }
         if (response.status === 422) {
             showSettingsMessage('error', 'Not saved', 'Check the numbers: minimum < warning from < maximum.');
-            renderForm();
+            renderForm(proposed);
             return;
         }
         if (!response.ok) {
             throw new Error('API error: ' + response.status);
         }
         currentLimits = await response.json();
-        pendingLimits = null;
         renderForm();
         showSettingsMessage('success', 'Saved',
             'The website uses these limits for new readings once the box updates.');
@@ -199,7 +212,8 @@ async function saveLimits() {
     } catch (error) {
         console.error('Settings error:', error);
         button.disabled = false;
-        button.textContent = 'Confirm';
+        back.disabled = false;
+        button.textContent = 'Save limits';
         showSettingsMessage('error', 'Not saved', 'Check your internet and try again.');
     }
 }
@@ -243,8 +257,7 @@ async function loadLimits() {
             if (data.detail === 'No threshold configuration selected') {
                 // No limits are selected for the box yet. Fill in the limits recorded
                 // with the latest reading, so the user sees what the box uses now.
-                currentLimits = await latestReadingLimits();
-                renderForm();
+                renderForm(await latestReadingLimits());
                 return;
             }
             renderNoAccess();
