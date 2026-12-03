@@ -16,24 +16,24 @@ or password-reset form. See the [deployment notes](../docs/operations/deployment
 
 ## Structure
 
-| Path                   | Purpose                                                         |
-|------------------------|-----------------------------------------------------------------|
-| `index.html`           | Sign-in page (entry point)                                      |
-| `pages/dashboard.html` | Latest API reading for prototype box `TS-01`                    |
-| `pages/history.html`   | Readings by period: temperature graph or readings table         |
-| `pages/alerts.html`    | Alert history and issues (sensor faults, no data) by period     |
-| `pages/settings.html`  | View and change the temperature limits of the assigned box      |
-| `css/main.css`         | Shared styles: colour tokens, typography, layout and components |
-| `js/api.js`            | API helper and redirects to the sign-in page                    |
-| `js/main.js`           | API connection check and sign-out handling                      |
-| `js/sample-data.js`    | Legacy fixtures; not loaded by the application pages            |
-| `js/dashboard.js`      | Dashboard status, details, freshness and automatic refresh      |
-| `js/history.js`        | Periods, graph with issue bands, readings, alerts and issues    |
-| `js/settings.js`       | Limits form, checks, confirmation step and save request         |
+| Path                   | Purpose                                                                                |
+|------------------------|----------------------------------------------------------------------------------------|
+| `index.html`           | Sign-in page (entry point)                                                             |
+| `pages/dashboard.html` | Latest API reading for prototype box `TS-01`                                           |
+| `pages/history.html`   | Readings by period: temperature graph or readings table                                |
+| `pages/alerts.html`    | Alert history and issues (sensor faults, no data) by period                            |
+| `pages/settings.html`  | View and change the temperature limits of the assigned box                             |
+| `css/main.css`         | Shared styles: colour tokens, typography, layout and components                        |
+| `js/api.js`            | API helper and redirects to the sign-in page                                           |
+| `js/main.js`           | API connection check and sign-out handling                                             |
+| `js/sample-data.js`    | Legacy fixtures; not loaded by the application pages                                   |
+| `js/dashboard.js`      | Dashboard status, details, freshness and automatic refresh                             |
+| `js/history.js`        | Periods, graph with issue bands, readings, alerts and issues                           |
+| `js/settings.js`       | Limits form, checks, confirmation step and save request                                |
 | `js/notifications.js`  | Pop-ups and browser notifications when an alert starts and ends; Web Push subscription |
-| `js/sw.js`             | Service worker: shows Web Push notifications when the TempSafe tab is closed |
-| `js/manifest.json`     | Web app manifest for Add to Home Screen (needed for Web Push on iPhone) |
-| `js/signin.js`         | Form validation, login request and sign-in messages             |
+| `js/sw.js`             | Service worker: shows Web Push notifications when the TempSafe tab is closed           |
+| `js/manifest.json`     | Web app manifest for Add to Home Screen (needed for Web Push on iPhone)                |
+| `js/signin.js`         | Form validation, login request and sign-in messages                                    |
 
 ## Authentication behaviour
 

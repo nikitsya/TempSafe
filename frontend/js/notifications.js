@@ -137,7 +137,10 @@ async function startPush(chosen = false) {
             subscription = null;
         }
         if (!subscription) {
-            subscription = await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: serverKey});
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: serverKey
+            });
         }
         let response = await saveSubscription(subscription);
         if (response.status === 409) {
@@ -150,7 +153,10 @@ async function startPush(chosen = false) {
                 document.dispatchEvent(new Event('tempsafe-push-state'));
                 return pushState;
             }
-            subscription = await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: serverKey});
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: serverKey
+            });
             response = await saveSubscription(subscription);
         }
         if (!response.ok) {

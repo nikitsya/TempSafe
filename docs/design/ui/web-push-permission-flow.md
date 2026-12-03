@@ -44,22 +44,22 @@ sequenceDiagram
 
 The switch in Settings is the only control. The text under it explains each state.
 
-| State                                  | What the user sees                                                                         |
-|----------------------------------------|--------------------------------------------------------------------------------------------|
-| Off (not asked yet)                    | Switch Off: *Get a message on this device when the box goes into Warning or Alert, even when TempSafe is closed. Your browser will ask for permission when you turn this on.* |
-| On, Web Push registered                | Switch On: *This device gets a message when the box goes into Warning or Alert, even when TempSafe is closed.* |
-| Permission refused                     | Switch stays Off                                                                           |
-| Blocked                                | Switch disabled, with how to allow notifications in the site settings                      |
-| On, but no Web Push (browser or server) | Switch On, messages only while TempSafe is open                                           |
-| iPhone / iPad in Safari                | Switch On, instruction to add TempSafe to the home screen first                            |
+| State                                   | What the user sees                                                                                                                                                            |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Off (not asked yet)                     | Switch Off: *Get a message on this device when the box goes into Warning or Alert, even when TempSafe is closed. Your browser will ask for permission when you turn this on.* |
+| On, Web Push registered                 | Switch On: *This device gets a message when the box goes into Warning or Alert, even when TempSafe is closed.*                                                                |
+| Permission refused                      | Switch stays Off                                                                                                                                                              |
+| Blocked                                 | Switch disabled, with how to allow notifications in the site settings                                                                                                         |
+| On, but no Web Push (browser or server) | Switch On, messages only while TempSafe is open                                                                                                                               |
+| iPhone / iPad in Safari                 | Switch On, instruction to add TempSafe to the home screen first                                                                                                               |
 
 ## Where each notification comes from
 
-| Moment                                  | Tab closed            | Tab open and visible                      |
-|-----------------------------------------|-----------------------|-------------------------------------------|
-| Warning starts                          | Web Push notification | Amber Warning pop-up (from the push)      |
-| Alert starts                            | Web Push notification | Alert pop-up (page check every 15 s)      |
-| Back in range, Sensor fault, Offline    | Not pushed            | Pop-up and browser notification as before |
+| Moment                               | Tab closed            | Tab open and visible                      |
+|--------------------------------------|-----------------------|-------------------------------------------|
+| Warning starts                       | Web Push notification | Amber Warning pop-up (from the push)      |
+| Alert starts                         | Web Push notification | Alert pop-up (page check every 15 s)      |
+| Back in range, Sensor fault, Offline | Not pushed            | Pop-up and browser notification as before |
 
 One event is shown once: the push notification tag is the `sample_id`, the worker stays quiet while a TempSafe
 tab is visible, and with Web Push on the page does not make its own browser notification for Alert.
