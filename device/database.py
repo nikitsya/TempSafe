@@ -19,6 +19,7 @@ class Base(DeclarativeBase):
 
 async def initialise_database():
     """Upgrade the shared queue without replacing readings or their identifiers."""
+    import models  # Register both tables before creating an empty database.
 
     async with engine.connect() as connection:
         # Serialise startup migrations across the logger and publisher processes.
