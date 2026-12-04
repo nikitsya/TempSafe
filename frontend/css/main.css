@@ -615,6 +615,23 @@ input:focus-visible {
     margin-bottom: 4px;
 }
 
+.warming-forecast {
+    padding-block: 16px;
+    background: #fff0c2;
+}
+
+.warming-forecast h3 {
+    margin: 0 0 6px;
+    font-size: 1.125rem;
+    line-height: 1.3;
+}
+
+.warming-forecast small {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.875rem;
+}
+
 .hour-chart {
     min-width: 0;
     padding: clamp(16px, 2.5vw, 28px);

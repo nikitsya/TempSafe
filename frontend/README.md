@@ -57,10 +57,11 @@ the temperature alerts for today, including alerts that have already ended.
 The last-hour chart and daily range use inside measurements. Below the daily range, **Outside sensor** shows whether the
 sensor is reporting. Expand the row to see its
 last temperature and time, or details of a fault or missing readings. When the outside
-temperature reaches the configured warning threshold and the inside remains normal, a
-quiet note appears in the row. An amber forecast appears only when fresh measurements
-also confirm that the inside is warming towards Warning. Temperature alerts are based
-on the inside sensor.
+temperature reaches the configured warning threshold and the inside remains normal, the
+row shows **Warm outside** and a notice under the inside reading asks the user to check
+where the box is kept. When both sensors confirm a rise, the amber notice gives the
+estimated time to the inside warning threshold, based on the last two minutes of
+inside readings. Temperature alerts are based on the inside sensor.
 
 ## History behaviour and limitations
 
@@ -68,6 +69,8 @@ History and Alerts share the selected day. The date list and arrows cover today 
 previous six calendar days in Ireland. Every day is selectable. A day without measurements
 shows **No readings for this day**. The dashboard shortcut opens today. The seven-day
 window also applies when opening an alert link and rolls forward at midnight in Ireland.
+The day graph starts at Irish midnight and ends at the time of loading for today,
+or at 23:59 for a completed day. The first minutes use a finer time scale.
 History requests inside readings in pages of up to 100 using Irish calendar dates and
 `before_sequence`. When the limits change during a day, the History graph draws the limits
 recorded for each period and the legend lists their values. Pale red shading marks

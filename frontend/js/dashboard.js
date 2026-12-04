@@ -357,10 +357,16 @@ function insideRate() {
 function warmingNotice(reading, profile, warmOutside) {
     if (!warmOutside || reading.status !== 'normal') return '';
     const forecast = outsideIsWarming() ? warningForecast(profile.warningC) : null;
-    const message = forecast === null ? 'Warm outside. The temperature inside is still normal.'
-        : `Inside may reach ${profile.warningC} °C ${forecastText(forecast)} at the current rate.`;
-    return `<div class="warming-notice"><span aria-hidden="true">⚠</span>
-        <p><strong>${message}</strong>Check where the box is kept.</p></div>`;
+    if (forecast === null) {
+        return `<div class="warming-notice"><span aria-hidden="true">⚠</span>
+            <p><strong>Warm outside. The temperature inside is still normal.</strong>Check where the box is kept.</p></div>`;
+    }
+    return `<aside class="warming-notice warming-forecast" aria-labelledby="forecast-heading">
+        <span aria-hidden="true">⚠</span>
+        <div><h3 id="forecast-heading">Inside may reach ${profile.warningC}&nbsp;°C ${forecastText(forecast)}.</h3>
+            <p>Check where the box is kept.</p>
+            <small>Estimate from the last 2 minutes of inside readings.</small>
+        </div></aside>`;
 }
 
 // The time in the card (lecturer, 22 Nov) is added only when the inside rise is confirmed:

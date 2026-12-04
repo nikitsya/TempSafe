@@ -190,24 +190,16 @@ function niceStep(span) {
     return 10;
 }
 
-// Hour marks for the time axis: 5 min ... 1 day apart, at most 8 marks.
-function timeTicks(from, to) {
-    const steps = [5, 10, 15, 30, 60, 120, 180, 360, 720, 1440];
-    const spanMin = (to - from) / 60000;
-    const step = steps.find((m) => spanMin / m <= 16) || 1440;   // hourly marks up to 16 h
-    const first = new Date(from);
-    first.setSeconds(0, 0);
-    if (step >= 60) {
-        first.setMinutes(0);
-        while (first.getHours() % (step / 60) !== 0 && step < 1440) first.setHours(first.getHours() + 1);
-        if (step === 1440) first.setHours(0);
-    } else {
-        first.setMinutes(Math.ceil(first.getMinutes() / step) * step);
-    }
+// Interior clock marks. The two ends of the selected period are labelled separately.
+function timeTicks(from, to, maxIntervals) {
+    const span = (to - from) / 1000;
+    const steps = span < 120 ? [1, 5, 10, 15, 30, 60] : [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+    const step = (steps.find(seconds => span <= maxIntervals * seconds) || 86400) * 1000;
+    const midnight = new Date(from);
+    midnight.setHours(0, 0, 0, 0);
+    const first = midnight.getTime() + (Math.floor((from - midnight) / step) + 1) * step;
     const ticks = [];
-    for (let d = new Date(first); d <= to; d = new Date(d.getTime() + step * 60000)) {
-        if (d >= from) ticks.push(new Date(d));
-    }
+    for (let stamp = first; stamp < to; stamp += step) ticks.push(new Date(stamp));
     return ticks;
 }
 
@@ -262,7 +254,7 @@ function renderGraph(readings, domain) {
         parts[0].to = domain.to.getTime();
     }
     parts.forEach((p) => {
-        if (p.to - p.from < 10 * 60000) {   // at least 10 minutes wide
+        if (!domain && p.to - p.from < 10 * 60000) {   // pad only undated sample clusters
             const middle = (p.from + p.to) / 2;
             p.from = middle - 5 * 60000;
             p.to = middle + 5 * 60000;
@@ -344,25 +336,32 @@ function renderGraph(readings, domain) {
         svg += `<text x="${L - 10}" y="${y(v) + 5}" text-anchor="end" class="graph-axis">${v}</text>`;
     }
 
-    // Time labels under the graph, with no dates:
-    // - 1 hour: "15:35", "15:40" …   - Today or a date: hours "9", "10", "11" …
-    // - Without a period (can be many days): the day at the start of each part, "3 Nov".
-    // The dates are shown above the graph.
     let lastLabelX = -Infinity;   // right edge of the last label
-    const addLabel = (t, text, anchor) => {
+    const labelWidth = text => text.length * charW + 4;
+    const addLabel = (t, text, anchor, rightLimit = Infinity) => {
         const tx = x(t.getTime());
-        const width = text.length * charW + 4;
-        const left = anchor === 'start' ? tx : tx - width / 2;
-        if (left < lastLabelX + 10) return;
+        const width = labelWidth(text);
+        let left = tx;
+        if (anchor === 'middle') left -= width / 2;
+        if (anchor === 'end') left -= width;
+        if (left < lastLabelX + 10 || left + width > rightLimit) return;
         lastLabelX = left + width;
         svg += `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${plotTop}" y2="${plotBottom}" class="graph-grid-v"/>`;
         svg += `<text x="${tx.toFixed(1)}" y="${plotBottom + 24}" text-anchor="${anchor}" class="graph-axis">${text}</text>`;
     };
     if (domain) {
-        const from = new Date(layout[0].from);
-        const to = new Date(layout[layout.length - 1].to);
-        const short = to - from <= 2 * 3600 * 1000;
-        timeTicks(from, to).forEach((t) => addLabel(t, short ? clock(t) : String(t.getHours()), 'middle'));
+        const {from, to} = domain;
+        const options = {hour: '2-digit', minute: '2-digit'};
+        if (to - from < 120000) options.second = '2-digit';
+        const format = new Intl.DateTimeFormat('en-GB', options);
+        const endText = format.format(to);
+        const rightLimit = W - R - labelWidth(endText) - 10;
+        addLabel(from, format.format(from), 'start');
+        for (const tick of timeTicks(from, to, phone ? 5 : 10)) {
+            const label = format.format(tick);
+            if (label !== endText) addLabel(tick, label, 'middle', rightLimit);
+        }
+        if (to - from >= 1000) addLabel(to, endText, 'end');
     } else {
         let lastDay = null;
         layout.filter((seg) => !seg.gap).forEach((seg) => {
@@ -423,7 +422,7 @@ function renderGraph(readings, domain) {
         `${noData} periods with no data. The same data is in Readings.`;
 
     const dateText = domain
-        ? dateRange(domain.from, new Date(Math.min(domain.to.getTime() - 1, Date.now())))
+        ? dateRange(domain.from, domain.to)
         : dateRange(first, last);
     return `
         <figure class="graph">
@@ -804,50 +803,12 @@ function readingTime(reading) {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// Start and end of the period for the graph's time axis.
-function periodDomain(range) {
-    const now = new Date();
+// Match the Irish calendar dates used by the API, including clock changes.
+function periodDomain(range, dates) {
     if (range.key === 'around') return {from: range.from, to: range.to};
-    if (range.key === 'today') {
-        const start = new Date(now);
-        start.setHours(0, 0, 0, 0);
-        return {from: start, to: now};
-    }
-    if (range.key === 'date' && range.date) {
-        const start = new Date(`${range.date}T00:00:00`);
-        const end = new Date(start);
-        end.setDate(end.getDate() + 1);
-        return {from: start, to: end < now ? end : now};
-    }
-    return null;
-}
-
-// Today or a date: show 08:00 to 18:00 on the graph (the working day). If there are
-// readings earlier or later, the window grows to the whole hours around them,
-// so no reading is hidden.
-const DAY_START_HOUR = 8;
-const DAY_END_HOUR = 18;
-
-function graphWindow(domain, readings) {
-    if (!domain || (currentRange.key !== 'today' && currentRange.key !== 'date')) return domain;
-    const day = new Date(domain.from);
-    const from = new Date(day);
-    from.setHours(DAY_START_HOUR, 0, 0, 0);
-    const to = new Date(day);
-    to.setHours(DAY_END_HOUR, 0, 0, 0);
-    readings.forEach((r) => {
-        const t = readingTime(r);
-        if (!t) return;
-        if (t < from) {
-            from.setTime(t.getTime());
-            from.setMinutes(0, 0, 0);
-        }
-        if (t > to) {
-            to.setTime(t.getTime());
-            to.setMinutes(60, 0, 0);   // up to the next whole hour
-        }
-    });
-    return {from, to};
+    const from = dublinMidnight(dates.start);
+    const nextMidnight = dublinMidnight(shiftDay(dates.end, 1));
+    return {from, to: new Date(Math.min(nextMidnight.getTime() - 1, Date.now()))};
 }
 
 function renderFilter(days) {
@@ -973,7 +934,7 @@ function showView(focus) {
             </svg>Download CSV</button>` +
             renderTable(lastReadings, 'Readings');
     } else {
-        body = renderGraph(lastReadings, graphWindow(lastDomain, lastReadings));
+        body = renderGraph(lastReadings, lastDomain);
     }
     const note = lastSummary ? `<p class="history-summary">${escapeHtml(lastSummary)}</p>` : '';
     container.innerHTML = note + body;
@@ -1055,7 +1016,6 @@ async function loadHistory() {
     const requestId = ++historyRequest;
     const range = currentRange;
     saveRange(range);
-    const domain = periodDomain(range);
     const dates = rangeDates(range);
     const times = range.key === 'around' ? {from: range.from, to: range.to} : null;
 
@@ -1064,13 +1024,11 @@ async function loadHistory() {
         if (requestId !== historyRequest) return;   // a newer period was chosen meanwhile
         if (readings === null) return;   // already handled (sign-in or no access)
 
-        if (times) {
-            const inTimes = (r) => {
-                const t = readingTime(r);
-                return t !== null && t >= times.from && t < times.to;
-            };
-            readings = readings.filter(inTimes);
-        }
+        const domain = periodDomain(range, dates);
+        readings = readings.filter(reading => {
+            const t = readingTime(reading);
+            return t && t >= domain.from && (times ? t < domain.to : t <= domain.to);
+        });
 
         if (readings.length === 0) {
             lastReadings = null;
