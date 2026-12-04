@@ -3,7 +3,6 @@
 import asyncio
 import os
 from contextlib import asynccontextmanager, suppress
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +17,7 @@ from tempsafe.db.session import AsyncSessionLocal, engine
 from tempsafe.monitoring.configuration import ConfigurationPublisher
 from tempsafe.monitoring.push import run_worker
 from tempsafe.mqtt import create_mqtt
-from tempsafe.pages import router as pages_router
+from tempsafe.pages import FRONTEND_DIR, router as pages_router
 from tempsafe.settings import WebPushSettings
 
 
@@ -77,9 +76,8 @@ app.include_router(configuration_router, prefix="/api")
 app.include_router(readings_router, prefix="/api")
 app.include_router(pages_router)
 
-# Locate the frontend relative to this file, regardless of the working directory.
-FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
-
-# Serve assets at the paths already used by the HTML pages.
-app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
-app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+static_dir = FRONTEND_DIR / "static"
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
+# Keep existing push registrations, installed manifests and cached asset links working.
+app.mount("/js", StaticFiles(directory=static_dir / "js"), name="js")
+app.mount("/css", StaticFiles(directory=static_dir / "css"), name="css")

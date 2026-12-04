@@ -1,0 +1,31 @@
+{% extends "layouts/layout.html" %}
+
+{% block heading %}
+    <h1 class="visually-hidden">{{ title }}</h1>
+{% endblock %}
+
+{% block content %}
+    <div class="records-panel">
+        <div id="history-filter"></div>
+        <div id="history-views" class="views-row">
+            <div class="view-buttons" role="group" aria-label="Show">
+                {% for key, label in views %}
+                    <button type="button" class="view-btn" data-view="{{ key }}"
+                            aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <section aria-busy="true" aria-live="polite" class="view" id="history" tabindex="-1"></section>
+    </div>
+    {% if active_tab == 'history' %}
+        <details class="older-records">
+            <summary>Need older records?</summary>
+            <p>Contact your TempSafe administrator with the box ID and the dates you need.</p>
+        </details>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/chart-cursor.js').path }}?v=1"></script>
+<script src="{{ url_for('static', path='js/history.js').path }}?v=59"></script>
+{% endblock %}

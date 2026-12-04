@@ -1,0 +1,22 @@
+<form id="limits-form" hidden novalidate>
+    <p class="limits-now" id="no-limits" hidden><strong>No limits set yet.</strong></p>
+    <div class="limit-grid">
+        {% for id, label, hint in [
+            ('lower', 'Minimum', 'Alert at or below this value.'),
+            ('warning', 'Warning from', 'Warning from this value up to and including the maximum.'),
+            ('upper', 'Maximum', 'Alert above this value.')
+        ] %}
+            <div class="limit-field">
+                <label for="{{ id }}"><span class="{{ 'legend-warning-line' if id == 'warning' else 'legend-upper' }}" aria-hidden="true"></span>{{ label }}<span class="visually-hidden"> in degrees Celsius</span></label>
+                <div class="limit-input">
+                    <input id="{{ id }}" data-limit-label="{{ label }}" inputmode="decimal" type="number" step="0.01"
+                           min="-40" max="80" required aria-describedby="{{ id }}-hint {{ id }}-error">
+                    <span aria-hidden="true">°C</span>
+                </div>
+                <p class="limit-hint" id="{{ id }}-hint">{{ hint }}</p>
+                <p class="field-error" id="{{ id }}-error"></p>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="limit-actions"><button class="btn" type="submit">Review limits</button></div>
+</form>

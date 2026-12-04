@@ -7,7 +7,7 @@ See the [current wording](ui-wording.md) and [comparison with Alpha](../../prese
 
 ## Web application
 
-The [web app manifest](../../../frontend/js/manifest.json) defines the TempSafe icon, dashboard start URL
+The [web app manifest](../../../frontend/static/js/manifest.json) defines the TempSafe icon, dashboard start URL
 and standalone display mode. The Notifications switch in Settings requests permission for Web Push.
 On supported iPhones and iPads, first add the app to the Home Screen. See the
 [permission flow](web-push-permission-flow.md).

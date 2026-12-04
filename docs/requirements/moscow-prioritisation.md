@@ -50,8 +50,8 @@ Items without an FR ID are follow-up ideas or exclusions. Implementation status 
   See the [device logger](../../device/temperature_readings.py).
 - **FR-04, FR-07 and FR-08.** The dashboard shows the age of a reading. History shows a graph and table for the last 100
   samples, with a time-range filter and
-  historical limits still outstanding. See the [dashboard](../../frontend/js/dashboard.js) and
-  [history view](../../frontend/js/history.js).
+  historical limits still outstanding. See the [dashboard](../../frontend/static/js/dashboard.js) and
+  [history view](../../frontend/static/js/history.js).
 - **FR-06, FR-09 and FR-15.** The LED and buzzer respond locally. Deliberate network-loss testing and a manual
   buzzer silence control remain open. The SQLite queue retains unacknowledged readings, with the 24-hour outage,
   restart and upload check still outstanding. See the [LED test](../testing/hardware/led-patterns.md),
@@ -59,7 +59,7 @@ Items without an FR ID are follow-up ideas or exclusions. Implementation status 
 - **FR-13.** History shows an estimated duration and peak. With a 30-second sampling interval, high readings
   numbered 1 and 3 are joined when reading 2 is missing. If a delayed, in-range reading 2 arrives, reloading
   History splits the event in two. The missing observation should already break the period on the first view.
-  See the [period calculation](../../frontend/js/history.js).
+  See the [period calculation](../../frontend/static/js/history.js).
 - **FR-12 and FR-14.** The schema provides a review table. Recording a review from the application and delivering
   phone notifications are still planned.
 

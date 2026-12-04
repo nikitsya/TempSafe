@@ -1,6 +1,6 @@
 # UI style guide
 
-The web application uses the tokens in the [shared stylesheet](../../../frontend/css/main.css).
+The web application uses the tokens in the [shared stylesheet](../../../frontend/static/css/main.css).
 The original prototype palette is recorded below. The [core scenario mock-ups](core-scenario-mockups.md)
 document their own visual style.
 
@@ -23,7 +23,7 @@ contrast ratio of at least 4.5:1.
 | `--grey`    | `#536074` | No data, offline, last reading                 |
 | `--fault`   | `#6B3FA0` | Sensor fault                                   |
 
-- Typeface: IBM Plex Sans 400–700, self-hosted in `frontend/css/fonts` (SIL Open Font Licence), tabular numbers.
+- Typeface: IBM Plex Sans 400–700, self-hosted in `frontend/static/css/fonts` (SIL Open Font Licence), tabular numbers.
 - Sentence case for all labels, buttons, tabs and status words.
 - Radius 14 px for cards, 8 px for controls, round pills for status tags. No shadows except pop-ups.
 - The inside temperature panel has a tinted background, a status icon and word, and a large temperature.

@@ -1,0 +1,7 @@
+<div class="nav-bar">
+    <nav aria-label="Main" class="nav">
+        {% for tab in ('dashboard', 'history', 'alerts', 'settings') %}
+            <a href="{{ url_for(tab).path }}"{% if tab == active_tab %} aria-current="page"{% endif %}>{{ tab | capitalize }}</a>
+        {% endfor %}
+    </nav>
+</div>

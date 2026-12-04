@@ -1,0 +1,27 @@
+{% extends "layouts/layout.html" %}
+
+{% block main_class %}preferences{% endblock %}
+
+{% block heading %}
+    <h1 class="page-title">Settings</h1>
+{% endblock %}
+
+{% block content %}
+    <div aria-live="polite" id="settings-message" role="status"></div>
+
+    <section aria-labelledby="notify-title" class="panel" id="notify-panel">
+        <h2 class="visually-hidden" id="notify-title">Notifications</h2>
+        <div id="notify-box"></div>
+    </section>
+
+    <section aria-busy="true" aria-labelledby="limits-title" class="panel settings" id="settings">
+        <h2 class="panel-title" id="limits-title" tabindex="-1">Temperature limits</h2>
+        <p class="muted" id="limits-loading">Loading…</p>
+        {% include "components/limits_form.html" %}
+        <div id="confirm-box"></div>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/settings.js').path }}?v=52"></script>
+{% endblock %}

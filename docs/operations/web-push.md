@@ -14,8 +14,8 @@ backend service environment before restarting it:
 
 ## Browser integration
 
-The frontend implements this flow in `frontend/js/notifications.js` and the
-service worker `frontend/js/sw.js` (see the
+The frontend implements this flow in `frontend/static/js/notifications.js` and the
+service worker `frontend/static/js/sw.js` (see the
 [permission flow](../design/ui/web-push-permission-flow.md)).
 
 1. Fetch `GET /api/push/public-key` and pass the decoded `applicationServerKey`

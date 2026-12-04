@@ -1,6 +1,6 @@
 # TempSafe frontend
 
-The web interface of TempSafe, built with plain HTML, CSS and JavaScript (no build step).
+FastAPI renders the TempSafe pages with Jinja2. The browser loads CSS and JavaScript directly.
 The latest layout changes are recorded in
 the [comparison with Alpha](../docs/presentation/changes-since-alpha.md).
 The [UI mock-ups](../docs/design/ui/ui-design.md) describe the wider target design.
@@ -17,25 +17,24 @@ or password-reset form. See the [deployment notes](../docs/operations/deployment
 
 ## Structure
 
-| Path                   | Purpose                                                                                |
-|------------------------|----------------------------------------------------------------------------------------|
-| `index.html`           | Sign-in page (entry point)                                                             |
-| `pages/dashboard.html` | Latest API reading for prototype box `TS-01`                                           |
-| `pages/history.html`   | Readings by period: temperature graph or readings table                                |
-| `pages/alerts.html`    | Alert history and issues (sensor faults, no data) by period                            |
-| `pages/settings.html`  | Manage notifications on this device and set temperature limits for the box             |
-| `css/main.css`         | Shared styles: colour tokens, typography, layout and components                        |
-| `js/api.js`            | API helper and redirects to the sign-in page                                           |
-| `js/main.js`           | Account name, sign-out and shared reading and chart helpers                            |
-| `js/chart-cursor.js`   | Pointer, touch and keyboard selection of chart readings                                |
-| `js/sample-data.js`    | Legacy fixtures; not loaded by the application pages                                   |
-| `js/dashboard.js`      | Dashboard status, details, freshness and automatic refresh                             |
-| `js/history.js`        | Periods, graph with issue bands, readings, alerts and issues                           |
-| `js/settings.js`       | Limits form, checks, confirmation step and save request                                |
-| `js/notifications.js`  | Pop-ups and browser notifications when an alert starts and ends; Web Push subscription |
-| `js/sw.js`             | Service worker: shows Web Push notifications when the TempSafe tab is closed           |
-| `js/manifest.json`     | Web app manifest for Add to Home Screen (needed for Web Push on iPhone)                |
-| `js/signin.js`         | Form validation, login request and sign-in messages                                    |
+| Path                                                                          | Purpose                                                                  |
+|-------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `templates/layouts/layout.html`                                               | Common page layout, stylesheet and script loading                        |
+| `templates/components/`                                                       | Shared header, main navigation and temperature limit fields              |
+| `templates/account/signin.html`                                               | Sign-in form at `/` and `/index.html`                                    |
+| `templates/pages/dashboard.html`                                              | Box status, outside sensor details and shortcuts to today's history      |
+| `templates/pages/records.html`                                                | History and Alerts share the date selector and provide different views   |
+| `templates/pages/settings.html`                                               | Device notifications and box temperature limits                          |
+| `static/css/`                                                                 | Shared stylesheet, logo and locally hosted fonts                         |
+| `static/js/api.js`, `static/js/main.js`                                       | API requests, account controls and shared reading helpers                |
+| `static/js/signin.js`, `static/js/settings.js`                                | Sign-in, validation and the limit review and save steps                  |
+| `static/js/dashboard.js`, `static/js/history.js`, `static/js/chart-cursor.js` | Live readings, charts, keyboard and pointer selection, and CSV downloads |
+| `static/js/notifications.js`, `static/js/sw.js`, `static/js/manifest.json`    | Browser notifications, Web Push and the installed web app                |
+| `static/js/sample-data.js`                                                    | Legacy fixtures for development                                          |
+
+The [page routes](../backend/tempsafe/pages.py) select each template and its active navigation tab.
+The public page addresses remain under `/pages/`. FastAPI serves styles and scripts under
+`/static/`, with `/css/` and `/js/` also available for previous asset URLs.
 
 ## Authentication behaviour
 
@@ -141,7 +140,7 @@ to `POST /api/push/subscriptions`. The returned `id` is kept in the browser. If 
 switch stays off. The [backend](../docs/operations/web-push.md) pushes when the inside temperature changes
 to Warning or Alert.
 
-- `js/sw.js` shows the notification: `TS-01: Alert` and *26.4°C at 14:32. Open TempSafe to check the box.*
+- `static/js/sw.js` shows the notification: `TS-01: Alert` and *26.4°C at 14:32. Open TempSafe to check the box.*
   The tag is the `sample_id`, so a repeated delivery of the same event replaces the notification instead of
   adding a second one. A tap opens the Dashboard.
 - No double alert with a tab open: while a TempSafe tab is visible the worker shows no notification and the
@@ -151,9 +150,10 @@ to Warning or Alert.
   so there it is always shown.
 - Switch off or **Sign out**: `DELETE /api/push/subscriptions/{id}`, then `unsubscribe()` in the browser.
   On sign-out this happens before `POST /api/logout`, and the switch is set to off.
-- The worker is in `/js/` because the server serves only `/js` and `/css` as files. It does not control the
-  pages, which push does not need.
+- The worker keeps its original URL, `/js/sw.js`, and its `/js/` scope so existing browser subscriptions continue to use
+  the same registration.
 - If someone else signs in on the same browser without the previous person signing out, the old
   subscription is not moved to the new account. The new person turns the switch on to get alerts.
-- iPhone and iPad: Web Push works only after **Add to Home Screen**; Settings says so. `js/manifest.json`
+- iPhone and iPad: Web Push works only after **Add to Home Screen**; Settings says so. The manifest at
+  `/js/manifest.json`
   supplies the TempSafe icon and opens the dashboard in standalone mode.

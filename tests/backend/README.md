@@ -41,6 +41,7 @@ python -m pytest tests/backend/test_save_reading.py -v
 | `test_configuration_delivery.py` | Retained payloads, commit ordering, reconnects, retries and current-profile selection without a broker.       |
 | `test_database.py`               | Database connection, stored reading retrieval and missing readings.                                           |
 | `test_boxes.py`                  | Box responses and unknown boxes.                                                                              |
+| `test_pages.py`                  | Rendered page navigation, static assets and existing Web Push and manifest URLs.                              |
 | `test_readings.py`               | Reading lists and limit validation.                                                                           |
 | `test_latest_reading.py`         | Latest readings, recorded profiles, UTC/freshness, box history and sequence order.                            |
 | `test_save_reading.py`           | Input validation, storage, retries, conflicts and POST responses.                                             |

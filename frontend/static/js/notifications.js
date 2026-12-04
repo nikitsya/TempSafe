@@ -91,9 +91,8 @@ function keyBytes(key) {
     return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
 
-// The worker lives in /js/ (the only static folder the server has), so it does not control
-// the pages and navigator.serviceWorker.ready would never resolve. Push does not need page
-// control: wait until this registration's own worker is active instead.
+// The worker keeps its original /js/ scope for existing push subscriptions.
+// The pages are outside that scope, so wait for this registration's own worker.
 async function pushRegistration() {
     const registration = await navigator.serviceWorker.register(PUSH_WORKER_URL, {scope: PUSH_WORKER_SCOPE});
     if (registration.active) return registration;

@@ -1,0 +1,39 @@
+{% extends "layouts/layout.html" %}
+
+{% block heading %}
+    <h1 class="page-title">Box TS-01</h1>
+{% endblock %}
+
+{% block content %}
+    <p class="banner error" hidden id="refresh-error" role="status"></p>
+
+    <div id="alert-banner"></div>
+
+    <div id="dashboard"></div>
+
+    <details class="outside-sensor" hidden id="outside-sensor">
+        <summary>
+            <span>Outside sensor</span>
+            <span aria-live="polite" class="outside-status" id="outside-status"></span>
+        </summary>
+        <p id="outside-detail"></p>
+    </details>
+
+    <!-- Screen readers hear only status changes, not every automatic refresh. -->
+    <p aria-live="polite" class="visually-hidden" id="status-announcer" role="status"></p>
+    <p aria-live="assertive" class="visually-hidden" id="alert-announcer" role="alert"></p>
+
+    <nav aria-label="More" class="shortcuts">
+        <a class="shortcut" href="{{ url_for('history').path }}?day=today#graph">
+            <span aria-hidden="true" class="shortcut-icon">↗</span>Day graph
+        </a>
+        <a class="shortcut" href="{{ url_for('history').path }}?day=today#readings">
+            <span aria-hidden="true" class="shortcut-icon">☰</span>All readings
+        </a>
+    </nav>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/chart-cursor.js').path }}?v=1"></script>
+<script src="{{ url_for('static', path='js/dashboard.js').path }}?v=55"></script>
+{% endblock %}

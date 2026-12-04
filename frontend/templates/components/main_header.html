@@ -1,0 +1,18 @@
+<header class="site-header">
+    <div class="header-top">
+        <div class="account">
+            <span class="brand"><img alt="" height="34" src="{{ url_for('static', path='css/tempsafe-logo.png').path }}" width="34">TempSafe</span>
+            {% if active_tab %}<span class="account-name" data-account-name></span>{% endif %}
+        </div>
+        {% if active_tab %}
+            <div class="header-right">
+                <a class="signout-link" data-signout href="{{ url_for('signin_index').path }}">Sign out</a>
+            </div>
+        {% endif %}
+    </div>
+    {% if active_tab %}
+        {% include "components/navigation.html" %}
+    {% else %}
+        <div aria-hidden="true" class="nav-bar nav-bar-thin"></div>
+    {% endif %}
+</header>

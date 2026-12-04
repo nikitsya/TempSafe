@@ -4,7 +4,8 @@ Author: Maryna Hordiienko (frontend and Web Push integration)
 
 [ui-design.md](ui-design.md) states that TempSafe uses Web Push with a service worker and explicit permission. The
 [subscription API and delivery worker](../../operations/web-push.md) (backend) and the browser part
-(`frontend/js/notifications.js`, `frontend/js/sw.js`, 29 November) are implemented. The browser asks for permission
+(`frontend/static/js/notifications.js`, `frontend/static/js/sw.js`, 29 November) are implemented. The browser asks for
+permission
 only after the user turns the **Notifications** switch on in Settings, never on first page load.
 Test: [web-push-frontend-test-2026-11-29.md](../../testing/web/web-push-frontend-test-2026-11-29.md).
 

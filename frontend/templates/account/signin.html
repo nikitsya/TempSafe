@@ -1,0 +1,23 @@
+{% extends "layouts/layout.html" %}
+
+{% block main_class %}signin{% endblock %}
+
+{% block content %}
+    <section aria-labelledby="signin-title" class="signin-panel">
+        <h1 class="signin-title" id="signin-title">Sign in</h1>
+        <p class="muted">See the temperature of your box.</p>
+
+        <div class="banner" hidden id="signin-message" role="alert"></div>
+        <form id="signin" method="post" novalidate>
+            <label for="username">Email or username</label>
+            <input autocomplete="username" id="username" name="username" required>
+            <label for="password">Password</label>
+            <input autocomplete="current-password" id="password" name="password" required type="password">
+            <button class="btn" type="submit">Sign in</button>
+        </form>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/signin.js').path }}?v=49"></script>
+{% endblock %}

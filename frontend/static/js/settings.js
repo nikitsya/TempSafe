@@ -1,17 +1,13 @@
 // Settings page: read and change the temperature limits of box TS-01.
 // API: GET and PUT /api/boxes/{box_id}/configuration (signed-in user, assigned box).
-// Saving creates a new limits profile on the server. The box uses it only after
-// it receives the update, so the page says so (the device does not confirm it yet).
+// Saving selects a profile on the server. New readings use its limits once the box applies it.
 
 const SETTINGS_BOX_ID = 'TS-01';
 const CONFIG_URL = `${API_BASE}/boxes/${SETTINGS_BOX_ID}/configuration`;
 
 let currentLimits = null;   // limits saved on the server, or null if none yet
-const limitFields = [
-    {id: 'lower', label: 'Minimum', hint: 'Alert at or below this value.'},
-    {id: 'warning', label: 'Warning from', hint: 'Warning from this value up to and including the maximum.'},
-    {id: 'upper', label: 'Maximum', hint: 'Alert above this value.'}
-];
+const limitForm = document.getElementById('limits-form');
+const limitInputs = Array.from(limitForm.querySelectorAll('[data-limit-label]'));
 
 function escapeText(text) {
     return String(text)
@@ -40,50 +36,24 @@ function showSettingsMessage(kind, title, text) {
         </div>`;
 }
 
-function field({id, label, hint}, value) {
-    const marker = id === 'warning' ? 'legend-warning-line' : 'legend-upper';
-    return `
-        <div class="limit-field">
-            <label for="${id}"><span class="${marker}" aria-hidden="true"></span>${label}<span class="visually-hidden"> in degrees Celsius</span></label>
-            <div class="limit-input">
-                <input id="${id}" inputmode="decimal" type="number" step="0.01" min="-40" max="80"
-                       required aria-describedby="${id}-hint ${id}-error" value="${value == null ? '' : shortNumber(value)}">
-                <span aria-hidden="true">°C</span>
-            </div>
-            <p class="limit-hint" id="${id}-hint">${hint}</p>
-            <p class="field-error" id="${id}-error"></p>
-        </div>`;
+function updateReviewButton() {
+    limitForm.querySelector('[type="submit"]').disabled = currentLimits !== null &&
+        limitInputs.every(input => input.valueAsNumber === Number(currentLimits[input.id + '_c']));
 }
 
 function renderForm(limits = currentLimits) {
-    const section = document.getElementById('settings');
-    const now = limits ? '' : '<p class="limits-now"><strong>No limits set yet.</strong></p>';
-
-    section.innerHTML = `
-        <h2 class="panel-title" id="limits-title" tabindex="-1">Temperature limits</h2>
-        <form id="limits-form" novalidate>
-            ${now}
-            <div class="limit-grid">
-                ${limitFields.map(f => field(f, limits?.[f.id + '_c'])).join('')}
-            </div>
-            <div class="limit-actions"><button class="btn" type="submit">Review limits</button></div>
-        </form>
-        <div id="confirm-box"></div>`;
-    section.setAttribute('aria-busy', 'false');
-
-    const form = document.getElementById('limits-form');
-
-    function updateReviewButton() {
-        form.querySelector('[type="submit"]').disabled = currentLimits !== null &&
-            limitFields.every(({id}) => form.elements[id].valueAsNumber === Number(currentLimits[id + '_c']));
+    document.getElementById('limits-loading').hidden = true;
+    document.getElementById('no-limits').hidden = Boolean(limits);
+    document.getElementById('limits-title').textContent = 'Temperature limits';
+    document.getElementById('confirm-box').replaceChildren();
+    for (const input of limitInputs) {
+        const value = limits?.[input.id + '_c'];
+        input.value = value == null ? '' : shortNumber(value);
+        setError(input.id, '');
     }
-
+    limitForm.hidden = false;
     updateReviewButton();
-    form.addEventListener('input', updateReviewButton);
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        checkForm();
-    });
+    document.getElementById('settings').setAttribute('aria-busy', 'false');
 }
 
 function setError(id, text) {
@@ -144,20 +114,19 @@ function checkForm() {
 
 // Second step, so limits are not changed by mistake.
 function showConfirm(proposed) {
-    const changes = limitFields.filter(({id}) => !currentLimits ||
+    const changes = limitInputs.filter(({id}) => !currentLimits ||
         Number(currentLimits[id + '_c']) !== Number(proposed[id + '_c']));
     if (!changes.length) return;
     const title = document.getElementById('limits-title');
-    const form = document.getElementById('limits-form');
     const box = document.getElementById('confirm-box');
-    form.hidden = true;
+    limitForm.hidden = true;
     title.textContent = 'Review temperature limits';
     box.innerHTML = `
         <table class="limit-comparison" aria-labelledby="limits-title">
             <thead><tr><th scope="col">Limit</th>${currentLimits ? '<th scope="col">Current</th>' : ''}<th scope="col">New</th></tr></thead>
-            <tbody>${changes.map(({id, label}) => {
+            <tbody>${changes.map(({id, dataset}) => {
         const key = id + '_c';
-        return `<tr><th scope="row">${label}</th>
+        return `<tr><th scope="row">${escapeText(dataset.limitLabel)}</th>
                     ${currentLimits ? `<td>${shortNumber(currentLimits[key])} °C</td>` : ''}
                     <td><strong>${shortNumber(proposed[key])} °C</strong></td></tr>`;
     }).join('')}</tbody>
@@ -171,8 +140,8 @@ function showConfirm(proposed) {
     document.getElementById('confirm-cancel').addEventListener('click', () => {
         box.innerHTML = '';
         title.textContent = 'Temperature limits';
-        form.hidden = false;
-        form.elements[changes[0].id].focus();
+        limitForm.hidden = false;
+        changes[0].focus();
     });
 }
 
@@ -344,6 +313,11 @@ document.addEventListener('tempsafe-push-state', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    limitForm.addEventListener('input', updateReviewButton);
+    limitForm.addEventListener('submit', event => {
+        event.preventDefault();
+        checkForm();
+    });
     renderNotifications();
     loadLimits();
 });

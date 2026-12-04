@@ -857,12 +857,10 @@ function renderFilter(days) {
     select.addEventListener('change', () => goToDay(select.value));
 }
 
-// Retain #temperature for links to the full event timeline.
-const PAGE = document.body.dataset.page === 'alerts' ? 'alerts' : 'history';
-const VIEWS = PAGE === 'alerts'
-    ? {temperature: 'All events', alerts: 'Alerts', issues: 'Issues'}
-    : {graph: 'Graph', readings: 'Readings'};
-let currentView = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : Object.keys(VIEWS)[0];
+const viewButtons = Array.from(document.querySelectorAll('#history-views [data-view]'));
+const viewKeys = viewButtons.map(button => button.dataset.view);
+const requestedView = location.hash.slice(1);
+let currentView = viewKeys.includes(requestedView) ? requestedView : viewKeys[0];
 let lastReadings = null;
 let lastDomain = null;   // start and end of the chosen period, for the time axis
 let lastSummary = '';
@@ -903,22 +901,17 @@ function downloadCsv() {
     URL.revokeObjectURL(link.href);
 }
 
-function renderViews() {
-    const box = document.getElementById('history-views');
-    if (!box) return;
-    box.innerHTML = `<div class="views-row"><div class="view-buttons" role="group" aria-label="Show">${
-        Object.entries(VIEWS).map(([key, label]) =>
-            `<button type="button" class="view-btn" data-view="${key}" aria-pressed="${currentView === key}">${label}</button>`
-        ).join('')}</div></div>`;
-    box.querySelectorAll('[data-view]').forEach((button) => {
-        button.addEventListener('click', () => {
-            currentView = button.dataset.view;
-            history.replaceState(null, '', `#${currentView}`);
-            renderViews();
-            box.querySelector('[aria-pressed="true"]').focus();
-            showView(false);
-        });
-    });
+function updateViewButtons() {
+    for (const button of viewButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.view === currentView));
+    }
+}
+
+function selectView(key, focusContent) {
+    currentView = key;
+    history.replaceState(null, '', `#${key}`);
+    updateViewButtons();
+    showView(focusContent);
 }
 
 function showView(focus) {
@@ -943,15 +936,10 @@ function showView(focus) {
     container.innerHTML = note + body;
     container.querySelector('#download-csv')?.addEventListener('click', downloadCsv);
     const goto = container.querySelector('[data-goto-view]');
-    if (goto && !VIEWS[goto.dataset.gotoView]) {
+    if (goto && !viewKeys.includes(goto.dataset.gotoView)) {
         goto.remove();
     } else if (goto) {
-        goto.addEventListener('click', () => {
-            currentView = goto.dataset.gotoView;
-            history.replaceState(null, '', `#${currentView}`);
-            renderViews();
-            showView(true);
-        });
+        goto.addEventListener('click', () => selectView(goto.dataset.gotoView, true));
     }
     if (focus) container.focus();
 }
@@ -1085,7 +1073,13 @@ async function refreshCalendar() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-    renderViews();
+    updateViewButtons();
+    for (const button of viewButtons) {
+        button.addEventListener('click', () => {
+            selectView(button.dataset.view, false);
+            button.focus();
+        });
+    }
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshCalendar();
     });
