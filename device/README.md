@@ -27,6 +27,15 @@ For an existing Pi, stop those processes before running
 `python device_check.py --upgrade`. Run `python device_check.py` to inspect
 counts, pending samples and the saved configuration.
 
+## Raspberry Pi remote access
+
+On 4 December 2026, SSH public-key authentication was configured and tested
+from the project laptop to the Raspberry Pi. The private key remains on the
+laptop; the corresponding public key is authorised for the Pi user. A second
+connection using the laptop's SSH configuration succeeded without the Pi
+account password. Password authentication was not disabled as part of this
+check. SSH access is separate from the MQTT credentials used by the publisher.
+
 ## Before running
 
 - Use Python 3.11 or later in the Raspberry Pi environment.
