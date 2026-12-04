@@ -598,11 +598,21 @@ input:focus-visible {
 }
 
 .warming-notice {
-    margin: 0;
+    display: flex;
+    gap: 10px;
     padding: 12px 20px;
-    border-inline-start: 4px solid var(--warning-line);
+    border-block: 1px solid var(--warning-line);
     background: var(--warning-bg);
     color: #644100;
+}
+
+.warming-notice p {
+    margin: 0;
+}
+
+.warming-notice strong {
+    display: block;
+    margin-bottom: 4px;
 }
 
 .hour-chart {
@@ -716,11 +726,13 @@ input:focus-visible {
     background: var(--warning);
 }
 
-.outside-hint {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-    font-size: 14px;
-    font-weight: 400;
+.outside-status[data-state="warm"] {
+    color: var(--warning);
+    font-weight: 600;
+}
+
+.outside-status[data-state="warm"]::before {
+    background: var(--warning);
 }
 
 .outside-sensor p {
@@ -1421,6 +1433,11 @@ input:focus-visible {
 .graph-warning {
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
+}
+
+.graph-limit-point {
+    stroke-dasharray: none;
+    fill: var(--card);
 }
 
 .graph-seg {

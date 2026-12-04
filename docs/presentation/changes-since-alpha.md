@@ -98,10 +98,19 @@ arriving. Expanding the row reveals the latest value and measurement time. If re
 fault, the status is visible even with the row
 collapsed. [Prototype heating experiment](../testing/hardware/external-temperature-experiment.md) · [Mobile review of the outside sensor](../testing/web/mobile-web-usability-test-report-2026-11-22.md#when-the-outside-sensor-calls-for-action)
 
-When the surroundings are warm and the inside temperature is still normal, the row reads **“Warm outside. The
-temperature inside is still normal.”** If readings confirm that the box itself is warming, the dashboard may suggest
-checking where it is kept. Temperature alerts are based on **inside** readings. Users can move the box early and still
-tell whether its contents have already been outside the storage limits.
+When a fresh outside reading reaches the warning threshold, **Outside sensor** shows **Warm outside** in amber.
+A notice below the inside reading asks the user to check where the box is kept. If readings from both sensors confirm
+a rise, the notice gives an estimated time to the inside warning threshold. The daily alert count tracks measured
+excursions inside the box. These two mobile examples use test readings.
+
+| Warm surroundings, inside in range | Confirmed warming trend |
+| --- | --- |
+| <a href="changes-since-alpha/dashboard-outside-warm.png"><img src="changes-since-alpha/dashboard-outside-warm.png" width="290" alt="Inside reads Normal at 20.3 °C. An amber notice says it is warm outside and asks the user to check where the box is kept."></a> | <a href="changes-since-alpha/dashboard-outside-forecast.png"><img src="changes-since-alpha/dashboard-outside-forecast.png" width="290" alt="Inside reads 23.0 °C. An amber notice estimates that the box may reach 24 °C in about two minutes at the current rate."></a> |
+
+The hourly graph follows the limits recorded with each measurement. In this example the warning threshold rises
+from **19 to 22 °C** and the maximum rises from **24 to 25 °C**. The dashed lines change at the first reading with
+the new limits. The grey interval has no readings to establish the limits in use.
+[Hourly graph with two recorded profiles](changes-since-alpha/dashboard-recorded-hour-limits.png)
 
 **Where can I find more detail?** Alpha had a single **History** button beneath the card. In a later test, a participant
 found it hard to tell where links labelled **Graph** and **History** would lead. Two buttons now name their

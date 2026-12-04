@@ -271,19 +271,17 @@ function outsideOf(r) {
     return Number.isFinite(v) ? v : null;
 }
 
-// Latest outside reading and its change over about 2 minutes.
-function outsideTrend() {
-    const latest = recentOutside?.[0];
-    if (!latest) return null;
-    const time = new Date(latest.observed_at).getTime();
-    const stale = readingGap(latest, {observed_at: new Date().toISOString()});
-    const now = outsideOf(latest);
-    let change = null;
-    if (now !== null) {
-        const older = recentOutside.find((r) => time - new Date(r.observed_at).getTime() >= 120000 && r.clock_reliable && outsideOf(r) !== null);
-        if (older && time - new Date(older.observed_at).getTime() <= 240000) change = now - outsideOf(older);
+// Compare fresh, continuous outside measurements before estimating an inside rise.
+function outsideIsWarming() {
+    const latest = recentOutside[0];
+    const start = Date.parse(latest.observed_at);
+    for (let i = 1; i < recentOutside.length; i++) {
+        const older = recentOutside[i];
+        if (outsideOf(older) === null || readingGap(older, recentOutside[i - 1])) return false;
+        const age = start - Date.parse(older.observed_at);
+        if (age >= 120000) return age <= 240000 && outsideOf(latest) - outsideOf(older) >= 0.3;
     }
-    return {latest, now, change, stale, time};
+    return false;
 }
 
 function outsideSensorStatus() {
@@ -311,15 +309,13 @@ function outsideSensorStatus() {
     return {label: 'Reporting', state: 'reporting', detail, value};
 }
 
-function renderOutsideSensor(reading, profile, forecast) {
+function renderOutsideSensor(status = outsideSensorStatus(), warmOutside = false) {
     const sensor = document.getElementById('outside-sensor');
-    const status = outsideSensorStatus();
     const badge = document.getElementById('outside-status');
-    badge.textContent = status.label;
-    badge.dataset.state = status.state || '';
+    const label = warmOutside ? 'Warm outside' : status.label;
+    if (badge.textContent !== label) badge.textContent = label;
+    badge.dataset.state = warmOutside ? 'warm' : status.state || '';
     document.getElementById('outside-detail').textContent = status.detail;
-    const warmOutside = status.state === 'reporting' && reading?.status === 'normal' && status.value >= profile.warningC;
-    document.getElementById('outside-hint').hidden = !warmOutside || Boolean(forecast);
     sensor.hidden = false;
 }
 
@@ -358,15 +354,13 @@ function insideRate() {
 }
 
 // Check outside conditions before estimating when the inside may reach Warning.
-function warmingNotice(reading, profile) {
-    if (reading.status !== 'normal') return '';
-    const trend = outsideTrend();
-    const warning = Number(profile.warningC);
-    if (!trend || trend.stale || trend.now === null || trend.now < warning || trend.change === null || trend.change < 0.3) return '';
-    const forecast = warningForecast(warning);
-    if (forecast === null) return '';
-    return `<p class="warming-notice">At this rate, the temperature inside may reach
-        <strong>${warning} °C ${forecastText(forecast)}</strong>. Check where the box is kept.</p>`;
+function warmingNotice(reading, profile, warmOutside) {
+    if (!warmOutside || reading.status !== 'normal') return '';
+    const forecast = outsideIsWarming() ? warningForecast(profile.warningC) : null;
+    const message = forecast === null ? 'Warm outside. The temperature inside is still normal.'
+        : `Inside may reach ${profile.warningC} °C ${forecastText(forecast)} at the current rate.`;
+    return `<div class="warming-notice"><span aria-hidden="true">⚠</span>
+        <p><strong>${message}</strong>Check where the box is kept.</p></div>`;
 }
 
 // The time in the card (lecturer, 22 Nov) is added only when the inside rise is confirmed:
@@ -393,7 +387,7 @@ function forecastText(minutes) {
 // Small "Last hour" chart: line coloured by status, dashed limit lines, a few time marks.
 const hourCursor = new TemperatureChartCursor(document.getElementById('dashboard'));
 
-function lastHourChart(profile) {
+function lastHourChart() {
     const now = Date.now();
     const from = now - 3600 * 1000;
     const points = recentReadings.slice().reverse().filter((r) => {
@@ -409,9 +403,11 @@ function lastHourChart(profile) {
         const compact = window.matchMedia('(max-width: 600px)').matches;
         const W = compact ? 420 : 680, H = compact ? 212 : 252, L = 36, R = 10, T = 34, B = 30;
         const values = valid.map((r) => Number(r.temperature_c));
-        const min = Math.floor(Math.min(...values, profile.warningC) - 1);
-        const max = Math.ceil(Math.max(...values, profile.upperC) + 1);
-        const x = (t) => L + (t - from) / (now - from) * (W - L - R);
+        const timeOf = r => Date.parse(r.observed_at);
+        const limits = recordedChartLimits(points, timeOf, readingGap, Math.min(...values));
+        const min = Math.floor(Math.min(...values, ...limits.values) - 1);
+        const max = Math.ceil(Math.max(...values, ...limits.values) + 1);
+        const x = (t) => L + (Math.min(t, now) - from) / (now - from) * (W - L - R);
         const y = (v) => T + (max - v) / (max - min) * (H - T - B);
         const color = (r) => {
             const st = String(r.temperature_state || '').toLowerCase();
@@ -423,10 +419,7 @@ function lastHourChart(profile) {
             svg += `<line class="graph-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>` +
                 `<text class="graph-axis" x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`;
         }
-        const showLower = profile.lowerC >= min && profile.lowerC <= max;
-        const limitLine = (v, cls) => `<line class="${cls}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
-        svg += limitLine(profile.upperC, 'graph-upper') + limitLine(profile.warningC, 'graph-warning');
-        if (showLower) svg += limitLine(profile.lowerC, 'graph-upper');
+        svg += recordedLimitLines(limits, x, y);
         for (let k = 0; k <= 4; k++) {
             const t = from + k * 15 * 60000;
             svg += `<text class="graph-axis" x="${x(t)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}">${formatClock(new Date(t))}</text>`;
@@ -437,7 +430,7 @@ function lastHourChart(profile) {
             const x2 = Math.min(W - R, x(t2));
             if (x2 > x1) bands += `<rect class="${cls}" x="${x1.toFixed(1)}" y="${T}" width="${(x2 - x1).toFixed(1)}" height="${H - T - B}"><title>${label}</title></rect>`;
         };
-        const times = points.map((r) => new Date(r.observed_at).getTime());
+        const times = points.map(timeOf);
         if (times.length && times[0] - from > 90000) band(from, times[0], 'band-nodata', 'No data');
         for (let i = 1; i < points.length; i++) {
             if (readingGap(points[i - 1], points[i])) band(times[i - 1], times[i], 'band-nodata', 'No data');
@@ -452,27 +445,29 @@ function lastHourChart(profile) {
             const gap = readingGap(a, b);
             if (gap || readingValue(a) === null || readingValue(b) === null) continue;
             // The colour changes where the line crosses a limit.
-            limitPieces(new Date(a.observed_at).getTime(), Number(a.temperature_c),
-                new Date(b.observed_at).getTime(), Number(b.temperature_c), readingProfile(b), color(b)).forEach((s) => {
+            limitPieces(times[i - 1], Number(a.temperature_c),
+                times[i], Number(b.temperature_c), readingProfile(a), color(a)).forEach((s) => {
                 if (s.cls === 'line-alert') band(s.t1, s.t2, 'band-alert', 'Alert');
                 svg += `<line class="graph-seg ${s.cls}" x1="${x(s.t1).toFixed(1)}" y1="${y(s.v1).toFixed(1)}" ` +
                     `x2="${x(s.t2).toFixed(1)}" y2="${y(s.v2).toFixed(1)}"/>`;
             });
         }
+        const changes = new Set(limits.periods.slice(1).map(period => period.first));
         points.forEach((sample, i) => {
             const value = readingValue(sample);
             if (value === null) return;
             const before = points[i - 1], after = points[i + 1];
-            if (before && readingValue(before) !== null && !readingGap(before, sample)) return;
-            if (after && readingValue(after) !== null && !readingGap(sample, after)) return;
+            const isolated = !(before && readingValue(before) !== null && !readingGap(before, sample)) &&
+                !(after && readingValue(after) !== null && !readingGap(sample, after));
+            if (!isolated && !changes.has(sample)) return;
             svg += `<circle class="graph-dot ${color(sample)}" cx="${x(times[i])}" cy="${y(value)}" r="3"/>`;
         });
         const last = valid[valid.length - 1];
-        const cursor = hourCursor.layer(points, r => Date.parse(r.observed_at), x, y, readingGap,
+        const cursor = hourCursor.layer(points, timeOf, x, y, readingGap,
             {left: L, right: W - R, top: T, bottom: H - B});
         body = `<svg class="mini-chart" role="group" viewBox="0 0 ${W} ${H}"
                     aria-label="Temperature in the last hour: lowest ${Math.min(...values).toFixed(1)}°C, highest ${Math.max(...values).toFixed(1)}°C, last measured ${Number(last.temperature_c).toFixed(1)}°C.">${bands}${svg}${cursor}</svg>`;
-        body += chartLegend(profile, showLower);
+        body += chartLegend(limits.profiles, limits.showLower);
     }
     return `
         <section aria-labelledby="chart-title" class="hour-chart">
@@ -483,12 +478,13 @@ function lastHourChart(profile) {
 
 function renderDashboard(reading, profile) {
     const dashboard = document.getElementById('dashboard');
-    const forecast = warmingNotice(reading, profile);
+    const outside = outsideSensorStatus();
+    const warmOutside = outside.state === 'reporting' && outside.value >= profile.warningC;
     const selected = hourCursor.samples?.[hourCursor.index];
     const focused = document.activeElement.matches('.chart-pick');
     dashboard.innerHTML = `<section class="monitor" aria-label="Inside temperature">
-        <div class="inside-summary">${mainTile(reading)}${forecast}</div>
-        ${lastHourChart(profile)}
+        <div class="inside-summary">${mainTile(reading)}${warmingNotice(reading, profile, warmOutside)}</div>
+        ${lastHourChart()}
         ${dailyRange()}
     </section>`;
     const picker = dashboard.querySelector('.chart-pick');
@@ -501,7 +497,7 @@ function renderDashboard(reading, profile) {
     } else {
         hourCursor.hide();
     }
-    renderOutsideSensor(reading, profile, forecast);
+    renderOutsideSensor(outside, warmOutside);
     renderAlertBanner();
 }
 

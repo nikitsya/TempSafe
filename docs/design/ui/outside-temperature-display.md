@@ -6,9 +6,9 @@ Expand **Outside sensor** below the daily range to see the latest outside value 
 reason a value is unavailable. The collapsed row distinguishes **Reporting**, **Sensor fault**, **No recent readings**
 and **No readings yet**.
 
-When the outside reaches the warning threshold and the inside is Normal, the row can show a
-short warm-outside hint. When outside and inside readings also confirm a rising trend, the
-forecast appears beside the inside temperature. Only inside readings determine temperature
+When a fresh outside reading reaches the warning threshold, the row shows **Warm outside** in amber.
+While the inside is Normal, an amber notice below the current reading asks the user to check where the box is kept.
+When both sensors confirm a rise, the same notice shows an estimated time to the inside warning threshold. Only inside readings determine temperature
 alerts, the two graphs, the History table and its CSV export.
 
 ## November design and bench evidence

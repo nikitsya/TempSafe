@@ -152,6 +152,49 @@ function readableDuration(minutes) {
 }
 
 
+// Use the limits attached to each sample, in measurement order. A disconnected
+// interval provides no evidence about when the box adopted different limits.
+function recordedChartLimits(points, timeOf, gapBetween, lowest) {
+    const periods = [];
+    for (const [i, reading] of points.entries()) {
+        const profile = readingProfile(reading);
+        const time = timeOf(reading);
+        const previous = periods.at(-1);
+        if (previous && !gapBetween(points[i - 1], reading)) {
+            previous.end = time;
+            const limits = previous.profile;
+            if (limits?.lowerC === profile?.lowerC && limits?.warningC === profile?.warningC &&
+                limits?.upperC === profile?.upperC) continue;
+        }
+        periods.push({first: reading, start: time, end: time, profile});
+    }
+    const profiles = periods.map(period => period.profile).filter(Boolean);
+    const minima = profiles.map(profile => profile.lowerC);
+    const showLower = new Set(minima).size > 1 || minima.some(value => value >= lowest - 3);
+    const values = profiles.flatMap(profile => showLower
+        ? [profile.lowerC, profile.warningC, profile.upperC]
+        : [profile.warningC, profile.upperC]).filter(Number.isFinite);
+    return {periods, profiles, values, showLower};
+}
+
+function recordedLimitLines({periods, showLower}, x, y) {
+    let svg = '';
+    for (const {start, end, profile} of periods) {
+        if (!profile) continue;
+        const line = (value, cls, label) => {
+            if (!Number.isFinite(value)) return '';
+            const title = `<title>${label} ${value}°C</title>`;
+            if (start === end) {
+                return `<circle class="${cls} graph-limit-point" cx="${x(start)}" cy="${y(value)}" r="2.5">${title}</circle>`;
+            }
+            return `<line class="${cls}" x1="${x(start)}" x2="${x(end)}" y1="${y(value)}" y2="${y(value)}">${title}</line>`;
+        };
+        svg += line(profile.warningC, 'graph-warning', 'Warning') + line(profile.upperC, 'graph-upper', 'Maximum');
+        if (showLower) svg += line(profile.lowerC, 'graph-upper', 'Minimum');
+    }
+    return svg;
+}
+
 // Use the same fill as the plotted interval for each event key.
 function chartLegend(limits, showLower, {alert = true, fault = true, noData = true} = {}) {
     const items = [];

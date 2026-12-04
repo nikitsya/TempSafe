@@ -93,8 +93,7 @@ pop-up (`24.4°C`) instead, and Alert as the usual Alert pop-up.
 
 ## Outside the box (outside sensor)
 
-The **Outside sensor** row reports **Reporting**, **Sensor fault**, **No recent readings** or **No readings yet**.
-Expand it to see the last value and time or an explanation of the problem.
-When the outside reaches the warning threshold while the inside remains Normal, the row can
-show **Warm outside. The temperature inside is still normal.** A confirmed warming trend
-adds a forecast alongside the inside reading. See the [outside sensor design](outside-temperature-display.md).
+The **Outside sensor** row shows **Warm outside** in amber when a fresh outside reading reaches the warning threshold.
+Expand the row for the last value and time or the sensor status. While the inside is Normal, a notice below the inside
+temperature asks the user to check where the box is kept. A confirmed warming trend adds an estimated time to the
+inside warning threshold in the same notice. See the [outside sensor design](outside-temperature-display.md).

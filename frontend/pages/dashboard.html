@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>Dashboard – TempSafe</title>
-    <link href="../css/main.css?v=57" rel="stylesheet">
+    <link href="../css/main.css?v=59" rel="stylesheet">
     <link href="../css/tempsafe-logo.png" rel="icon" sizes="192x192" type="image/png">
     <link href="../js/manifest.json" rel="manifest">
 </head>
@@ -40,9 +40,7 @@
     <details class="outside-sensor" hidden id="outside-sensor">
         <summary>
             <span>Outside sensor</span>
-            <span class="outside-status" id="outside-status"></span>
-            <span class="outside-hint" hidden
-                  id="outside-hint">Warm outside. The temperature inside is still normal.</span>
+            <span aria-live="polite" class="outside-status" id="outside-status"></span>
         </summary>
         <p id="outside-detail"></p>
     </details>
@@ -60,9 +58,9 @@
     </nav>
 </main>
 <script src="../js/api.js?v=49"></script>
-<script src="../js/main.js?v=50"></script>
+<script src="../js/main.js?v=52"></script>
 <script src="../js/notifications.js?v=49"></script>
 <script src="../js/chart-cursor.js?v=1"></script>
-<script src="../js/dashboard.js?v=52"></script>
+<script src="../js/dashboard.js?v=53"></script>
 </body>
 </html>
