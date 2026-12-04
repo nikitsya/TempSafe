@@ -15,6 +15,8 @@ from the FastAPI backend.
 | `configuration.py`        | Validates and stores the active temperature profile.                                                                          | No; imported by other files. |
 | `observation_clock.py`    | Checks clock synchronisation before recording an observation time.                                                             | No; imported by the sensor scripts. |
 | `device_check.py`         | Inspects the queue and saved configuration; can back up and upgrade an existing queue.                                         | Yes |
+| `start-tempsafe.sh`       | Starts the device processes together using the Pi virtual environment.                                                          | Yes |
+| `start_tempsafe.py`       | Starts and stops both loggers and the MQTT publisher.                                                                         | Used by `start-tempsafe.sh`. |
 | `scd41_basic_readings.py` | Original standalone sensor test: prints temperature and writes timestamped readings to CSV, approximately every five seconds.  | Yes                              |
 | `led_test.py`             | Standalone LED pattern test; does not read temperature or use a database.                                                      | Yes                              |
 | `mqtt_publisher.py`       | Sends pending readings from the local SQLite queue to the backend through MQTT over TLS and waits for server acknowledgements. | Yes                              |
@@ -80,9 +82,35 @@ For the outside sensor:
 python -m pip install adafruit-circuitpython-dht
 ```
 
-Run the inside logger, outside logger and MQTT publisher in separate terminals.
-Do not run a second copy of a logger or a standalone test that uses the same
-hardware at the same time. Stop a running script with `Ctrl+C`.
+## Final device startup
+
+Initially, the inside sensor, outside sensor and MQTT publisher were started in
+separate terminals. To simplify operation, the final startup method runs all
+three processes in one terminal using a single command. For testing or
+troubleshooting, the processes can still be started separately as described below.
+
+Copy `start-tempsafe.sh` and `start_tempsafe.py` into the same Pi directory as
+the device scripts. Once, give the shell script permission to run:
+
+```bash
+chmod +x /home/user/scd41/start-tempsafe.sh
+```
+
+To start TempSafe:
+
+```bash
+cd /home/user/scd41
+./start-tempsafe.sh
+```
+
+Enter the MQTT password when prompted; it is not shown on screen or saved in
+the scripts. The launcher uses `.venv/bin/python`, so there is no need to
+activate the environment separately. Keep the terminal open while the processes
+run; their messages appear together. Press `Ctrl+C` to stop all three.
+
+Do not run a second logger or a standalone test that uses the same hardware at
+the same time. The launcher checks for existing loggers and the publisher before
+starting. If one of its processes exits, it stops the others.
 
 ## Main temperature logger
 
@@ -171,10 +199,11 @@ Both sensors write separate rows to `readings`, identified by `sensor_location`
 control the LED and buzzer. Unconfirmed records remain in the queue until the
 server confirms storage.
 
-## Running both loggers and the publisher
+## Running the processes separately
 
-Open three SSH terminals. Start the publisher first so it can receive the active
-configuration. Each terminal needs its own activated environment.
+For testing or troubleshooting, open three SSH terminals. Start the publisher
+first so it can receive the active configuration. Each terminal needs its own
+activated environment.
 
 In the first terminal, provide the MQTT password and start the publisher:
 
