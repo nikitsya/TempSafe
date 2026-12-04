@@ -458,14 +458,13 @@ function lastHourChart() {
                     `x2="${x(s.t2).toFixed(1)}" y2="${y(s.v2).toFixed(1)}"/>`;
             });
         }
-        const changes = new Set(limits.periods.slice(1).map(period => period.first));
         points.forEach((sample, i) => {
             const value = readingValue(sample);
             if (value === null) return;
             const before = points[i - 1], after = points[i + 1];
             const isolated = !(before && readingValue(before) !== null && !readingGap(before, sample)) &&
                 !(after && readingValue(after) !== null && !readingGap(sample, after));
-            if (!isolated && !changes.has(sample)) return;
+            if (!isolated) return;
             svg += `<circle class="graph-dot ${color(sample)}" cx="${x(times[i])}" cy="${y(value)}" r="3"/>`;
         });
         const last = valid[valid.length - 1];

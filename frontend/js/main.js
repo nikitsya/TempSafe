@@ -166,7 +166,7 @@ function recordedChartLimits(points, timeOf, gapBetween, lowest) {
             if (limits?.lowerC === profile?.lowerC && limits?.warningC === profile?.warningC &&
                 limits?.upperC === profile?.upperC) continue;
         }
-        periods.push({first: reading, start: time, end: time, profile});
+        periods.push({start: time, end: time, profile});
     }
     const profiles = periods.map(period => period.profile).filter(Boolean);
     const minima = profiles.map(profile => profile.lowerC);

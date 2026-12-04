@@ -397,8 +397,7 @@ function renderGraph(readings, domain) {
         });
     });
 
-    // Mark isolated readings and the first sample classified under changed limits.
-    const changes = new Set(limits.periods.slice(1).map(period => period.first));
+    // An isolated reading has no line segment of its own.
     points.forEach((r, i) => {
         const v = readingValue(r);
         if (v === null) return;
@@ -408,7 +407,7 @@ function renderGraph(readings, domain) {
         const joined = (n) => n && readingValue(n) !== null;
         const alone = !(joined(points[i - 1]) && !hasGap(points[i - 1], r)) &&
             !(joined(points[i + 1]) && !hasGap(r, points[i + 1]));
-        if (alone || changes.has(r)) svg += `<circle cx="${cx}" cy="${cy}" r="4" class="graph-dot ${stateClass(r)}"/>`;
+        if (alone) svg += `<circle cx="${cx}" cy="${cy}" r="4" class="graph-dot ${stateClass(r)}"/>`;
     });
 
     // Text summary for screen readers.
