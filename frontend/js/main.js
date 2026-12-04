@@ -1,5 +1,14 @@
 // Page start-up code shared by all TEMPSAFE pages.
 
+// Some browsers show a focus ring even when a field or chart is tapped.
+document.addEventListener('pointerdown', () => {
+    document.documentElement.setAttribute('data-pointer-focus', '');
+}, true);
+
+document.addEventListener('keydown', () => {
+    document.documentElement.removeAttribute('data-pointer-focus');
+}, true);
+
 async function showApiStatus() {
     const status = document.getElementById('api-status');
     if (!status) return;
