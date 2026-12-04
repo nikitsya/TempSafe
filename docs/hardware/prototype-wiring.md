@@ -18,6 +18,23 @@ and ground. A 10 kΩ pull-up resistor connects DATA to 3.3 V; the sensor's third
 pin is unconnected. The diagram uses a Raspberry Pi 4 graphic to represent the
 40-pin header; the tested device is a Raspberry Pi 5.
 
+### External AM2302 connections
+
+The sensor pins below are numbered left to right when looking at the front of
+the bare sensor with its pins pointing down. Raspberry Pi pin numbers are
+physical header positions, not BCM GPIO numbers.
+
+| AM2302 pin | Function | Raspberry Pi connection shown in Fritzing |
+|------------|----------|-------------------------------------------|
+| 1 | VCC | 3.3 V, physical pin 17, via breadboard row 35 |
+| 2 | DATA | GPIO4, physical pin 7, via breadboard row 36 |
+| 3 | Not connected | Leave unconnected |
+| 4 | GND | Ground, physical pin 20 |
+
+The 10 kΩ pull-up resistor connects breadboard rows 35 and 36, between VCC and
+DATA. These pin numbers describe the Fritzing diagram; confirm that the physical
+prototype uses the same power and ground connections before reproducing it.
+
 The [bench experiment](../testing/hardware/external-temperature-experiment.md)
 recorded both sensors. The [outside logger](../../device/external_temperature_readings.py)
 now writes comparison readings to the shared SQLite queue for MQTT upload.
