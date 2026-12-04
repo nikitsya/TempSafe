@@ -439,7 +439,11 @@ function renderGraph(readings, domain) {
         bottom: plotBottom
     })}
             </svg>
-            ${chartLegend(limits.profiles, limits.showLower, {alert: Boolean(alertBands), fault: faults > 0, noData: noData > 0})}
+            ${chartLegend(limits.profiles, limits.showLower, {
+        alert: Boolean(alertBands),
+        fault: faults > 0,
+        noData: noData > 0
+    })}
         </figure>`;
 }
 

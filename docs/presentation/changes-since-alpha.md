@@ -103,8 +103,8 @@ A notice below the inside reading asks the user to check where the box is kept. 
 a rise, the notice gives an estimated time to the inside warning threshold. The daily alert count tracks measured
 excursions inside the box. These two mobile examples use test readings.
 
-| Warm surroundings, inside in range | Confirmed warming trend |
-| --- | --- |
+| Warm surroundings, inside in range                                                                                                                                                                                                                                  | Confirmed warming trend                                                                                                                                                                                                                                                  |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | <a href="changes-since-alpha/dashboard-outside-warm.png"><img src="changes-since-alpha/dashboard-outside-warm.png" width="290" alt="Inside reads Normal at 20.3 °C. An amber notice says it is warm outside and asks the user to check where the box is kept."></a> | <a href="changes-since-alpha/dashboard-outside-forecast.png"><img src="changes-since-alpha/dashboard-outside-forecast.png" width="290" alt="Inside reads 23.0 °C. An amber notice estimates that the box may reach 24 °C in about two minutes at the current rate."></a> |
 
 The hourly graph follows the limits recorded with each measurement. In this example the warning threshold rises

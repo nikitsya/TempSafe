@@ -2,7 +2,8 @@
 
 The October Playwright suite supplemented the [manual UX tests](initial-test-plan.md)
 (UX-01 to UX-06). It ran against the former HTML prototype in `prototype/ui`.
-The repository replaced that prototype with [Figma examples](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down)
+The repository replaced that prototype
+with [Figma examples](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down)
 in commit `f631af5`. The results below describe the prototype run.
 
 | ID    | Test                                                                | Expected result                                           | Criteria |
