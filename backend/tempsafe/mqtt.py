@@ -6,10 +6,14 @@ import logging
 import os
 import re
 import ssl
+from uuid import UUID
 
 from fastapi_mqtt import FastMQTT, MQTTConfig
+from pydantic import BaseModel, ConfigDict, StrictInt
+from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 
+from tempsafe.db.models import BoxConfiguration
 from tempsafe.db.session import AsyncSessionLocal
 from tempsafe.monitoring.readings import save_reading
 from tempsafe.schemas import ReadingCreate
@@ -17,6 +21,13 @@ from tempsafe.settings import project_setting
 
 LOGGER = logging.getLogger(__name__)
 MAX_PAYLOAD_BYTES = 4096
+
+
+class AppliedConfiguration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: StrictInt
+    box_id: str
+    profile_id: UUID
 
 
 class ReadingConsumer:
@@ -31,8 +42,8 @@ class ReadingConsumer:
         self.session_factory = session_factory
         self.save = save
 
-    async def store(self, topic, payload, retained=False):
-        """Acknowledge a validated reading once storage succeeds."""
+    async def store(self, topic, payload, retained=False) -> str | None:
+        """Return the acknowledgement after storage succeeds, or None on rejection or failure."""
         try:
             if topic != self.readings_topic or retained:
                 raise ValueError("Unexpected topic or retained reading")
@@ -47,10 +58,10 @@ class ReadingConsumer:
         except ValueError:
             # Do not log payloads, credentials or database parameters.
             LOGGER.warning("Rejected invalid or conflicting MQTT reading")
-            return
+            return None
         except SQLAlchemyError:
             LOGGER.error("Database operation failed; device must retry without changing the sample")
-            return
+            return None
 
         return json.dumps({
             "schema_version": 1,
@@ -92,7 +103,7 @@ def create_mqtt():
     processing = asyncio.Lock()
 
     @mqtt.subscribe(consumer.readings_topic, qos=1, retain_as_published=True)
-    async def receive(client, topic, payload, qos, properties):
+    async def receive(client, topic, payload, _qos, properties):
         async with processing:
             acknowledgement = await consumer.store(topic, payload, bool((properties or {}).get("retain", False)))
             if acknowledgement is not None:
@@ -101,8 +112,30 @@ def create_mqtt():
                     return
                 client.publish(consumer.acks_topic, acknowledgement, qos=1, retain=False)
 
+    applied_topic = f"tempsafe/boxes/{consumer.box_id}/configuration/applied"
+
+    @mqtt.subscribe(applied_topic, qos=1, retain_as_published=True)
+    async def confirm_profile(_client, topic, payload, _qos, properties):
+        if topic != applied_topic or (properties or {}).get("retain") or len(payload) > MAX_PAYLOAD_BYTES:
+            return
+        try:
+            report = AppliedConfiguration.model_validate_json(payload)
+            if report.schema_version != 1 or report.box_id != consumer.box_id:
+                return
+            profile_id = str(report.profile_id)
+            async with AsyncSessionLocal.begin() as db:
+                # A delayed confirmation cannot override a newer selection.
+                await db.execute(update(BoxConfiguration).where(
+                    BoxConfiguration.box_id == consumer.box_id,
+                    BoxConfiguration.profile_id == profile_id,
+                ).values(applied_profile_id=profile_id))
+        except ValueError:
+            LOGGER.warning("Rejected invalid MQTT configuration confirmation")
+        except SQLAlchemyError:
+            LOGGER.error("Could not record confirmation; periodic configuration delivery will retry")
+
     @mqtt.on_subscribe()
-    def subscribed(client, mid, granted_qos, properties):
+    def subscribed(_client, _mid, granted_qos, _properties):
         if not granted_qos or any(code >= 128 for code in granted_qos):
             LOGGER.error("MQTT subscription refused; check broker ACLs")
         else:

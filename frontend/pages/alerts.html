@@ -4,12 +4,17 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>Alerts – TempSafe</title>
-    <link href="../css/main.css?v=48" rel="stylesheet">
+    <link href="../css/main.css?v=57" rel="stylesheet">
+    <link href="../css/tempsafe-logo.png" rel="icon" sizes="192x192" type="image/png">
+    <link href="../js/manifest.json" rel="manifest">
 </head>
 <body data-page="alerts">
 <header class="site-header">
     <div class="header-top">
-        <span class="brand">TempSafe</span>
+        <div class="account">
+            <span class="brand"><img alt="" height="34" src="../css/tempsafe-logo.png" width="34">TempSafe</span>
+            <span class="account-name" data-account-name></span>
+        </div>
         <div class="header-right">
             <a class="signout-link" data-signout href="../index.html">Sign out</a>
         </div>
@@ -27,22 +32,16 @@
     <h1 class="visually-hidden">Alerts</h1>
     <p class="banner error" hidden id="signout-error" role="alert"></p>
 
-    <div class="history-controls">
-        <section aria-labelledby="period-title" class="panel">
-            <h2 class="panel-title" id="period-title">Period</h2>
-            <div id="history-filter"></div>
-        </section>
-        <section aria-labelledby="view-title" class="panel">
-            <h2 class="panel-title" id="view-title">Show</h2>
-            <div id="history-views"></div>
-        </section>
+    <div class="records-panel">
+        <div id="history-filter"></div>
+        <div id="history-views"></div>
+        <section aria-busy="true" aria-live="polite" class="view" id="history" tabindex="-1"></section>
     </div>
-
-    <section aria-busy="true" aria-live="polite" class="card view" id="history" tabindex="-1"></section>
 </main>
-<script src="../js/api.js?v=48"></script>
-<script src="../js/main.js?v=48"></script>
-<script src="../js/notifications.js?v=48"></script>
-<script src="../js/history.js?v=48"></script>
+<script src="../js/api.js?v=49"></script>
+<script src="../js/main.js?v=51"></script>
+<script src="../js/notifications.js?v=49"></script>
+<script src="../js/chart-cursor.js?v=1"></script>
+<script src="../js/history.js?v=55"></script>
 </body>
 </html>

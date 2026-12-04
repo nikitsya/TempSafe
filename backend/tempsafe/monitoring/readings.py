@@ -1,5 +1,6 @@
 """Store validated readings and recognise retries without overwriting samples."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import and_, or_, select
@@ -7,6 +8,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempsafe.db.models import Box, TemperatureSample, ThresholdProfile
+from tempsafe.monitoring.freshness import classify_freshness
+from tempsafe.monitoring.push import record_transition
 from tempsafe.schemas import ReadingCreate
 
 
@@ -31,7 +34,7 @@ async def _find_existing(db: AsyncSession, values: dict):
     return result.scalars().all()
 
 
-def _matching_retry(existing: list[TemperatureSample], values: dict):
+def _matching_retry(existing: Sequence[TemperatureSample], values: dict):
     """Accept only an identical payload, including its original sample ID."""
     if len(existing) == 1 and all(
             getattr(existing[0], field) == value for field, value in values.items()
@@ -58,7 +61,13 @@ async def save_reading(db: AsyncSession, reading: ReadingCreate) -> TemperatureS
             raise ValueError("Observation time is outside the MySQL DATETIME range")
         values["observed_at"] = observed_at
 
-    result = await db.execute(select(Box).where(Box.box_id == reading.box_id))
+    received_at = datetime.now(UTC).replace(tzinfo=None)
+    track_state = (reading.sensor_location == "inside" and reading.quality == "valid"
+                   and classify_freshness(values["observed_at"], reading.clock_reliable, received_at) == "fresh")
+    box_query = select(Box).where(Box.box_id == reading.box_id)
+    if track_state:
+        box_query = box_query.with_for_update()
+    result = await db.execute(box_query)
     if result.scalars().first() is None:
         raise ReadingReferenceNotFound("Box not found")
 
@@ -66,7 +75,8 @@ async def save_reading(db: AsyncSession, reading: ReadingCreate) -> TemperatureS
         ThresholdProfile.profile_id == values["profile_id"],
         ThresholdProfile.box_id == reading.box_id,
     ))
-    if result.scalars().first() is None:
+    profile = result.scalars().first()
+    if profile is None:
         raise ReadingReferenceNotFound("Temperature profile not found for this box")
 
     existing = await _find_existing(db, values)
@@ -74,15 +84,18 @@ async def save_reading(db: AsyncSession, reading: ReadingCreate) -> TemperatureS
         return _matching_retry(existing, values)
 
     # Receipt time belongs to the server, not the device, and stays unchanged on retries.
-    sample = TemperatureSample(**values, received_at=datetime.now(UTC).replace(tzinfo=None))
+    sample = TemperatureSample(**values, received_at=received_at)
 
     try:
         db.add(sample)
+        if track_state:
+            await db.flush()
+            await record_transition(db, sample, profile)
         await db.commit()
     except IntegrityError as error:
         await db.rollback()
         # Another worker may have inserted the same identifiers after our lookup.
-        if error.orig.args[:1] == (1062,):
+        if error.orig is not None and error.orig.args[:1] == (1062,):
             existing = await _find_existing(db, values)
             if existing:
                 return _matching_retry(existing, values)

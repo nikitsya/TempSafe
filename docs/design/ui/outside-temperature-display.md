@@ -1,7 +1,21 @@
 # Outside temperature on the website
 
-**Status:** built against the dual-sensor API (PR #33). The website shows outside data as soon as the box sends it.
-**Based on:** Hanna's external temperature experiment on branch `feature/external-temperature-sensor`
+## Current dashboard
+
+Expand **Outside sensor** below the daily range to see the latest outside value and time, or the
+reason a value is unavailable. The collapsed row distinguishes **Reporting**, **Sensor fault**, **No recent readings**
+and **No readings yet**.
+
+When the outside reaches the warning threshold and the inside is Normal, the row can show a
+short warm-outside hint. When outside and inside readings also confirm a rising trend, the
+forecast appears beside the inside temperature. Only inside readings determine temperature
+alerts, the two graphs, the History table and its CSV export.
+
+## November design and bench evidence
+
+The following design, screenshots and figures document the PR #33 interface and the
+20 November heating experiment, including the original blue card and dual-sensor graphs. **Based on:** Hanna's external
+temperature experiment on branch `feature/external-temperature-sensor`
 (`docs/testing/hardware/external-temperature-experiment.md`; AM2302 outside the box, SCD41 inside) and Nikita's
 [dual-sensor rollout and frontend handover](../../operations/dual-sensor-rollout.md#frontend-handover).
 
@@ -120,7 +134,7 @@ Following the frontend handover:
 
 ## Still open
 
-- The outside sensor is not running on the box yet: the device package from the rollout document has to be
-  installed on the Pi first.
+- Verify a fresh outside reading from the deployed Pi in the hosted dashboard. The
+  [device guide](../../../device/README.md#outside-temperature-logger) documents the logger.
 - The thresholds (0.3°C outside, 0.2°C per minute inside) and the 0.85 margin come from one experiment and should be
   checked with more runs and the real box.

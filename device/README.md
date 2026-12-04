@@ -23,10 +23,13 @@ Keep the production files `temperature_readings.py`, `external_temperature_readi
 `mqtt_publisher.py`, `database.py`, `models.py`, `configuration.py`,
 `observation_clock.py` and `device_check.py` in the same directory when copying
 them to the Raspberry Pi.
+For an existing Pi, stop those processes before running
+`python device_check.py --upgrade`. Run `python device_check.py` to inspect
+counts, pending samples and the saved configuration.
 
 ## Before running
 
-- Use the Raspberry Pi Python environment configured for the hardware tests.
+- Use Python 3.11 or later in the Raspberry Pi environment.
 - Enable I2C and connect the SCD41 to the Pi's I2C pins.
 - Connect the AM2302 data line to BCM GPIO4 (physical pin 7), with a pull-up
   resistor to 3.3 V. See the [wiring record](../docs/hardware/prototype-wiring.md).
@@ -93,6 +96,8 @@ an exact fixed-rate scheduler.
 The initial default profile uses 0, 24 and 25 degrees C for lower, warning and
 upper respectively. The backend can update the active profile via MQTT; the
 last accepted profile is saved locally and used without a network connection.
+Both loggers record the active profile ID; the inside logger uses its limits
+for the LED and buzzer.
 These thresholds do not determine whether medicines are suitable for use.
 
 On Alert, an asynchronous task drives the passive buzzer at 500 Hz with
@@ -106,6 +111,13 @@ Successful readings have `quality="valid"`. Handled sensor read errors are
 stored with `quality="sensor_error"` and a NULL temperature. Database errors
 are reported separately in the terminal. A `Saved:` message appears only
 after the transaction commits.
+
+## Outside temperature logger
+
+Run `python external_temperature_readings.py` in the same device environment.
+An attempt is recorded with `sensor_location="outside"` and the loop waits 30
+seconds before the next attempt. Both loggers share the SQLite sequence counter.
+Only the inside logger controls the LED and buzzer.
 
 ## MQTT publisher
 
@@ -121,7 +133,10 @@ The publisher:
 
 - Selects the oldest pending record where `uploaded = 0`.
 - Connects over TLS with certificate and server-name verification.
-- Publishes to `tempsafe/boxes/TS-01/readings` after subscribing to `tempsafe/boxes/TS-01/acks`.
+- Subscribes to the box's `acks` and `configuration` topics before publishing to `tempsafe/boxes/TS-01/readings`.
+- Validates the latest configuration and commits it to SQLite. Sending the
+  [applied-profile confirmation](../docs/operations/mqtt.md#device-threshold-configuration-contract)
+  remains outstanding in this publisher.
 - Sets `uploaded = 1` only after a matching `stored` acknowledgement.
 - Retains unconfirmed records and retries with unchanged identifiers.
 - Waits for new readings when the queue is empty.
@@ -208,10 +223,11 @@ For an older queue, stop all device processes before using
 
 - Sensor initialisation failures occur before the loop and are not recorded
   by its error handler.
-- Observation times use the Pi's UTC clock only when `timedatectl` reports it
-  synchronised; otherwise the attempt is saved without an observation time.
-- The device box ID and initial default profile must match the intended backend
-  records. Later valid profiles can be received through MQTT.
+- If `timedatectl` cannot confirm synchronisation within two seconds, the
+  loggers store a null observation time and `clock_reliable=0`.
+- The scripts target `TS-01`. Its initial demo profile ID must exist on the
+  backend before the first samples are uploaded.
+- Later valid profiles can be received through MQTT.
 - MQTT publishing is implemented, but automatic startup after Raspberry Pi reboot is not yet configured.
 - Manual buzzer silencing is not implemented, so FR-15 is only partially
   implemented. Stopping the whole script is not a substitute for a silence control.

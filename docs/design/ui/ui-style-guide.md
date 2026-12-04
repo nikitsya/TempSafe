@@ -1,12 +1,14 @@
 # UI style guide
 
-These values apply to the original UI mock-ups and HTML prototype. The later
-[core scenario mock-ups](core-scenario-mockups.md) document their own visual style.
+The web application uses the tokens in the [shared stylesheet](../../../frontend/css/main.css).
+The original prototype palette is recorded below. The [core scenario mock-ups](core-scenario-mockups.md)
+document their own visual style.
 
 ## Web application
 
 Clinical and calm, easy to read at a glance in an ambulance. A navy frame, white cards on a cool grey page, one
-accent blue for actions; green, amber and red are used only for status. All text pairs meet WCAG AA.
+accent blue for actions; green, amber and red are used only for status. The design target for normal-sized text is a
+contrast ratio of at least 4.5:1.
 
 | Token       | Hex       | Use                                            |
 |-------------|-----------|------------------------------------------------|
@@ -19,13 +21,13 @@ accent blue for actions; green, amber and red are used only for status. All text
 | `--warning` | `#8A5800` | Warning (lines `#C48A12`)                      |
 | `--alert`   | `#B42318` | Alert                                          |
 | `--grey`    | `#536074` | No data, offline, last reading                 |
-| `--fault`   | `#7C2D12` | Sensor fault                                   |
+| `--fault`   | `#6B3FA0` | Sensor fault                                   |
 
 - Typeface: IBM Plex Sans 400–700, self-hosted in `frontend/css/fonts` (SIL Open Font Licence), tabular numbers.
 - Sentence case for all labels, buttons, tabs and status words.
 - Radius 14 px for cards, 8 px for controls, round pills for status tags. No shadows except pop-ups.
-- The status tile is the strongest element: a coloured band on the left, the status word and a large temperature.
-- Period and view choosers are segmented controls; the selected option is white with blue text.
+- The inside temperature panel has a tinted background, a status icon and word, and a large temperature.
+- A date selector sits between previous and next arrows. Blue text and an underline mark the selected view.
 - Touch targets are at least 44 px high.
 
 ## Original prototype colours

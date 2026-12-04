@@ -7,8 +7,8 @@
 // Each moment is announced once (FR-14: no repeats for an unchanged state).
 // It appears as a pop-up on the website and, if the Notifications switch in
 // Settings is on, also as a browser (web) notification.
-// Works while TEMPSAFE is open in a tab. Notifications with the site closed would
-// need Web Push from the backend.
+// Works while TEMPSAFE is open in a tab. With the site closed, Web Push takes over
+// (see "Web Push" below and js/sw.js): the server sends Warning and Alert to the phone.
 
 const NOTIFY_BOX_ID = 'TS-01';
 const NOTIFY_ON_KEY = 'tempsafe.notify.on';
@@ -43,16 +43,193 @@ function notificationState() {
     return 'off';
 }
 
+// The switch in Settings. Turning it on asks the browser for permission and then
+// subscribes this browser to Web Push. If permission is refused, the switch stays off.
 async function turnNotificationsOn() {
     if (!notificationsSupported()) return 'unsupported';
     const permission = await Notification.requestPermission();
-    if (permission === 'granted') storageSet(NOTIFY_ON_KEY, 'yes');
+    if (permission !== 'granted') return notificationState();
+    storageSet(NOTIFY_ON_KEY, 'yes');
+    await startPush(true);
     return notificationState();
 }
 
-function turnNotificationsOff() {
+async function turnNotificationsOff() {
     storageSet(NOTIFY_ON_KEY, 'no');
+    await stopPush();
     return notificationState();
+}
+
+// ---- Web Push: Warning and Alert on the phone while the TempSafe tab is closed ----
+// 1. GET /api/push/public-key, subscribe with pushManager, POST /api/push/subscriptions.
+//    The id from the answer is kept in this browser.
+// 2. js/sw.js shows the notification (tag = sample_id, so one event is shown once).
+// 3. Switch off or Sign out: DELETE /api/push/subscriptions/{id}, then unsubscribe().
+const PUSH_ID_KEY = 'tempsafe.push.id';
+const PUSH_WORKER_URL = '/js/sw.js';
+const PUSH_WORKER_SCOPE = '/js/';
+let pushState = 'off';   // 'on', 'off', 'unsupported' or 'unavailable' (server has no Web Push)
+
+function pushSupported() {
+    return window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window;
+}
+
+// A request that does not answer in 10 s fails, so Sign out never hangs here.
+function pushFetch(path, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    return fetch(`${API_BASE}${path}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {Accept: 'application/json', ...(options.body ? {'Content-Type': 'application/json'} : {})},
+    }).finally(() => clearTimeout(timer));
+}
+
+// The server key is unpadded base64url; pushManager needs the raw bytes.
+function keyBytes(key) {
+    const base64 = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+}
+
+// The worker lives in /js/ (the only static folder the server has), so it does not control
+// the pages and navigator.serviceWorker.ready would never resolve. Push does not need page
+// control: wait until this registration's own worker is active instead.
+async function pushRegistration() {
+    const registration = await navigator.serviceWorker.register(PUSH_WORKER_URL, {scope: PUSH_WORKER_SCOPE});
+    if (registration.active) return registration;
+    const worker = registration.installing || registration.waiting;
+    await new Promise((resolve, reject) => {
+        worker.addEventListener('statechange', () => {
+            if (worker.state === 'activated') resolve();
+            if (worker.state === 'redundant') reject(new Error('Service worker failed to install'));
+        });
+    });
+    return registration;
+}
+
+async function saveSubscription(subscription) {
+    return pushFetch('/push/subscriptions', {method: 'POST', body: JSON.stringify(subscription.toJSON())});
+}
+
+// Subscribe this browser and register it for the signed-in account.
+// Called when the switch is turned on (chosen = true), and quietly on signed-in pages
+// to keep it registered (chosen = false).
+async function startPush(chosen = false) {
+    if (!pushSupported()) {
+        pushState = 'unsupported';
+        return pushState;
+    }
+    try {
+        const keyResponse = await pushFetch('/push/public-key');
+        if (keyResponse.status === 401) return pushState;
+        if (!keyResponse.ok) {
+            pushState = 'unavailable';
+            return pushState;
+        }
+        const {applicationServerKey} = await keyResponse.json();
+        const registration = await pushRegistration();
+        let subscription = await registration.pushManager.getSubscription();
+        const serverKey = keyBytes(applicationServerKey);
+        // A subscription made with another server key cannot receive our messages.
+        const oldKey = subscription && subscription.options && subscription.options.applicationServerKey;
+        if (subscription && oldKey && !sameBytes(new Uint8Array(oldKey), serverKey)) {
+            await subscription.unsubscribe();
+            subscription = null;
+        }
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: serverKey
+            });
+        }
+        let response = await saveSubscription(subscription);
+        if (response.status === 409) {
+            // This browser is subscribed for another account (someone else used it without
+            // signing out). Move it to this account only when this person turns the switch on.
+            await subscription.unsubscribe();
+            if (!chosen) {
+                storageSet(NOTIFY_ON_KEY, 'no');
+                pushState = 'off';
+                document.dispatchEvent(new Event('tempsafe-push-state'));
+                return pushState;
+            }
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: serverKey
+            });
+            response = await saveSubscription(subscription);
+        }
+        if (!response.ok) {
+            pushState = response.status === 503 ? 'unavailable' : 'off';
+            return pushState;
+        }
+        const {id} = await response.json();
+        storageSet(PUSH_ID_KEY, id);
+        pushState = 'on';
+    } catch (error) {
+        console.error('Web Push error:', error);
+        pushState = 'unavailable';
+    }
+    document.dispatchEvent(new Event('tempsafe-push-state'));
+    return pushState;
+}
+
+function sameBytes(a, b) {
+    return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+// Remove the subscription on the server first (while the session is still valid),
+// then in the browser. Used by the switch and by Sign out.
+async function stopPush() {
+    const id = storageGet(PUSH_ID_KEY);
+    if (id) {
+        try {
+            await pushFetch(`/push/subscriptions/${encodeURIComponent(id)}`, {method: 'DELETE'});
+        } catch (error) {
+            console.error('Web Push delete error:', error);
+        }
+        try {
+            localStorage.removeItem(PUSH_ID_KEY);
+        } catch (error) {
+            // Storage blocked: nothing to remove.
+        }
+    }
+    if (pushSupported()) {
+        try {
+            const registration = await navigator.serviceWorker.getRegistration(PUSH_WORKER_SCOPE);
+            const subscription = registration && await registration.pushManager.getSubscription();
+            if (subscription) await subscription.unsubscribe();
+        } catch (error) {
+            console.error('Web Push unsubscribe error:', error);
+        }
+    }
+    pushState = 'off';
+    document.dispatchEvent(new Event('tempsafe-push-state'));
+    return pushState;
+}
+
+// Sign out (main.js): delete the subscription and switch notifications off before the session ends,
+// so the next person on this browser does not get this account's alerts.
+async function stopPushForSignOut() {
+    storageSet(NOTIFY_ON_KEY, 'no');
+    await stopPush();
+}
+
+// A push that arrives while a TempSafe tab is visible comes here instead of the system
+// notification (js/sw.js). Alert is already shown by checkAlerts(); Warning gets a pop-up.
+function onPushMessage(event) {
+    const message = event.data || {};
+    if (message.type === 'tempsafe-push-renew') {
+        if (notificationState() === 'on') startPush();
+        return;
+    }
+    if (message.type !== 'tempsafe-push' || !message.data || message.data.state !== 'Warning') return;
+    const value = Number(message.data.temperature_c);
+    showPopup({
+        kind: 'warning',
+        title: 'Warning',
+        text: Number.isFinite(value) ? `${value.toFixed(1)}°C` : 'Temperature unknown',
+    }, `push-${message.data.sample_id}`);
 }
 
 function isAlertReading(reading) {
@@ -154,6 +331,9 @@ function showPopup(message, seq) {
 
 function showBrowserNotification(message) {
     if (notificationState() !== 'on') return;
+    // With Web Push on, Alert comes from the server (js/sw.js), so the page does not
+    // show a second notification for the same alert. Other moments are not pushed.
+    if (pushState === 'on' && (message.kind === 'high' || message.kind === 'low')) return;
     const notification = new Notification(message.title, {
         body: message.text,
         tag: `tempsafe-${NOTIFY_BOX_ID}`,   // a newer notification replaces the older one
@@ -318,8 +498,11 @@ async function checkDevice() {
 }
 
 // Run on every signed-in page (pages with a Sign out link).
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     if (!document.querySelector('[data-signout]')) return;
+    if (pushSupported()) navigator.serviceWorker.addEventListener('message', onPushMessage);
+    // Keep this browser registered while notifications are on (no permission prompt here).
+    if (notificationState() === 'on') await startPush();
     checkAlerts();
     checkDevice();
     setInterval(() => {

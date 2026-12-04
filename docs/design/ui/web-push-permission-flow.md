@@ -2,10 +2,11 @@
 
 Author: Maryna Hordiienko (frontend and Web Push integration)
 
-[ui-design.md](ui-design.md) states that TempSafe plans Web Push with a service worker and explicit permission. This
-document shows the target flow. The service worker, push subscription endpoint and delivery
-worker are not implemented. The browser asks for permission only after the user chooses to turn alerts on, never
-on first page load.
+[ui-design.md](ui-design.md) states that TempSafe uses Web Push with a service worker and explicit permission. The
+[subscription API and delivery worker](../../operations/web-push.md) (backend) and the browser part
+(`frontend/js/notifications.js`, `frontend/js/sw.js`, 29 November) are implemented. The browser asks for permission
+only after the user turns the **Notifications** switch on in Settings, never on first page load.
+Test: [web-push-frontend-test-2026-11-29.md](../../testing/web/web-push-frontend-test-2026-11-29.md).
 
 ## Flow
 
@@ -16,7 +17,7 @@ sequenceDiagram
     participant SW as Service worker
     participant B as Browser push service
     participant S as TempSafe server
-    U->>P: Tap "Turn on phone alerts"
+    U->>P: Turn on the Notifications switch in Settings
     P->>P: Check Notification and PushManager support
     alt Not supported (or iOS without home-screen install)
         P-->>U: Banner: phone notifications unavailable
@@ -28,8 +29,8 @@ sequenceDiagram
             P->>SW: Register service worker
             P->>B: Subscribe with VAPID public key
             B-->>P: Subscription endpoint and keys
-            P->>S: POST /api/push-subscriptions (signed-in session)
-            S-->>P: Saved for the user's assigned box
+            P->>S: POST /api/push/subscriptions (signed-in session)
+            S-->>P: Subscription saved for the signed-in user
             P-->>U: Phone alerts: On
         end
     end
@@ -41,24 +42,48 @@ sequenceDiagram
 
 ## UI states
 
-| State         | What the user sees                                                |
-|---------------|-------------------------------------------------------------------|
-| Not asked yet | Button "Turn on phone alerts"                                     |
-| Granted       | "Phone alerts: On (Web Push)"                                     |
-| Denied        | Info banner with a link "How to enable"                           |
-| Unsupported   | Info banner explaining that this browser cannot show phone alerts |
-| iOS / iPadOS  | Instruction to add TempSafe to the home screen first              |
+The Notifications switch is in Settings. The text under it explains each state.
+
+| State                                   | What the user sees                                                                                                                                                            |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Off (not asked yet)                     | Switch Off: *Get a message on this device when the box goes into Warning or Alert, even when TempSafe is closed. Your browser will ask for permission when you turn this on.* |
+| On, Web Push registered                 | Switch On: *This device gets a message when the box goes into Warning or Alert, even when TempSafe is closed.*                                                                |
+| Permission refused                      | Switch stays Off                                                                                                                                                              |
+| Blocked                                 | Switch disabled, with how to allow notifications in the site settings                                                                                                         |
+| On, but no Web Push (browser or server) | Switch On, messages only while TempSafe is open                                                                                                                               |
+| iPhone / iPad in Safari                 | Switch On, instruction to add TempSafe to the home screen first                                                                                                               |
+
+## Where each notification comes from
+
+| Moment                               | Tab closed            | Tab open and visible                      |
+|--------------------------------------|-----------------------|-------------------------------------------|
+| Warning starts                       | Web Push notification | Amber Warning pop-up (from the push)      |
+| Alert starts                         | Web Push notification | Alert pop-up (page check every 15 s)      |
+| Back in range, Sensor fault, Offline | Not pushed            | Pop-up and browser notification as before |
+
+One event is shown once: the push notification tag is the `sample_id`, while a TempSafe tab is visible, the worker
+normally passes the event to the page.
+Safari is the exception and the worker displays each push. With Web Push on, the page suppresses its
+own browser notification for Alert.
+
+## Sign out and shared browsers
+
+Sign out deletes the subscription (`DELETE /api/push/subscriptions/{id}`) while the session is still valid, then
+calls `unsubscribe()`, then ends the session. If another account signs in on the same browser without a sign-out,
+the old subscription is not moved: the server answers 409 and the switch turns off until the new person turns it on.
 
 ## Server rules
 
 - A notification is created only when the current state changes to Warning or Alert. Unchanged repeated states are
   suppressed.
 - Delayed historical uploads do not trigger current warnings.
-- Failed deliveries are retried and marked; duplicates are prevented.
+- Temporary delivery failures are retried within the freshness window. The queue allows one job per sample and
+  subscription.
 - Target: receipt within 60 seconds of an online Warning/Alert transition. This is measured on supported phones, not
   guaranteed.
 - Notification text contains no account details and links to the signed-in dashboard.
 
-## Planned browser checks
+## Browser checks
 
-Chrome on Android, Safari on iOS 16.4+ (home-screen web app), Chrome and Edge on Windows.
+Done locally in Chrome on Windows/Linux with the real backend (see the test report). Still to do on the deployed
+site: Chrome on Android, then Safari on iOS 16.4+ (home-screen web app).

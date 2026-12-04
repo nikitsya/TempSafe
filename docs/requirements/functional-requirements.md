@@ -9,12 +9,12 @@ These requirements describe the target system; implementation status is tracked 
 
 ## 1. Users and context (UTSE)
 
-| Element      | Proposed definition                                                                                                                        |
-|--------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| Users        | Paramedic or staff member authorised to monitor the single shared prototype box; exact operational responsibility to be validated          |
-| Tasks        | Check temperature and data freshness, inspect out-of-range observations, review history and acknowledge review                             |
-| Systems      | One temperature sensor, Raspberry Pi, local SQLite queue, authenticated MQTT/TLS broker, HTTPS web API, MySQL database and web application |
-| Environments | A fixed Controlled Drug Box installed inside an ambulance; initial prototype testing takes place on a bench without medicines.             |
+| Element      | Proposed definition                                                                                                                              |
+|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Users        | Paramedic or staff member authorised to monitor the single shared prototype box; exact operational responsibility to be validated                |
+| Tasks        | Check temperature and data freshness, inspect out-of-range observations, review history and acknowledge review                                   |
+| Systems      | Inside SCD41, outside AM2302, Raspberry Pi, local SQLite queue, authenticated MQTT/TLS broker, HTTPS web API, MySQL database and web application |
+| Environments | A fixed Controlled Drug Box installed inside an ambulance; initial prototype testing takes place on a bench without medicines.                   |
 
 ## 2. Functional requirements
 
@@ -49,7 +49,7 @@ medicine storage range.
 |-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Sampling interval | 30 seconds                                                                                                                                            |
 | Reading freshness | 90 seconds from observation time                                                                                                                      |
-| Phone channel     | Proposed Web Push; test permission, browser/platform support, required home-screen installation and a 60-second online receipt target                 |
+| Phone channel     | Web Push with user permission and a supported browser. Check home-screen installation where required and the 60-second online receipt target.         |
 | Local buffer      | At least 24 hours (2,880 sample attempts at 30-second intervals)                                                                                      |
 | Threshold profile | Immutable versioned lower/upper limits, early-warning threshold and source note; configured by the team, not hard-coded as a universal medicine range |
 
@@ -118,7 +118,7 @@ status back. Exceeding tested capacity or loss of power is reported as a limitat
 
 **Actor:** Authorised user. **Requirements:** FR-05, FR-14.
 
-1. Enable notifications through the proposed Web Push channel on a supported browser.
+1. On a supported browser, open Settings and enable Web Push notifications.
 2. Receive a Warning or Alert notification containing the box identity, temperature and observation time when
    connectivity is available.
 3. Open the application to check current freshness and history.
@@ -148,6 +148,6 @@ clearing the warning.
 - Keyboard-accessible controls, readable labels, Celsius units and accessible table alternative to charts.
 - Clear observation and receipt times; no colour-only warnings.
 - No patient records, prescribing, drug-dose accounting or automated medicine-disposal decisions.
-- One internal temperature sensor only; humidity, weight, external-temperature and opening measurements are outside this
-  release.
+- The inside sensor determines box alarms. The outside sensor provides comparison data.
+  Humidity, weight and box-opening measurements are outside the project scope.
 - The physical LED is a single-colour output device; application status colours do not require an RGB LED.

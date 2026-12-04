@@ -4,8 +4,9 @@ A signed-in user can set temperature limits for their assigned box. When MQTT is
 enabled, the backend publishes the selected profile for `MQTT_BOX_ID` using the
 [device configuration contract](../operations/mqtt.md#device-threshold-configuration-contract).
 Saving this configuration does not prove that the device has received or adopted it.
-The Pi needs the compatible configuration subscriber; the device scripts on this
-branch still use local constants.
+The [Pi publisher](../../device/mqtt_publisher.py) confirms the profile ID over MQTT
+after committing the validated limits to SQLite. The backend records that
+confirmation when the ID matches the current selection.
 
 ## Access and setup
 
@@ -19,16 +20,18 @@ database, back up first and run
 once if `box_configuration` is missing. Do not run this migration after the updated baseline:
 the table already exists. Apply [migration 004](../../database/migrations/004_add_user_sessions.sql)
 if `user_sessions` is absent.
-The migration selects the existing profile only for boxes with exactly one profile.
+Apply [migration 008](../../database/migrations/008_add_applied_profile.sql) if
+`box_configuration.applied_profile_id` is absent. Migration 003 selects the
+existing profile only for boxes with exactly one profile.
 Boxes with no profiles or several profiles remain unconfigured until an assigned user
 sets their limits. Existing profiles and measurements are preserved.
 
 ## Routes
 
-| Method and path                         | Behaviour                                                                                     |
-|-----------------------------------------|-----------------------------------------------------------------------------------------------|
-| `GET /api/boxes/{box_id}/configuration` | Return the selected desired profile; `404` if the box or selection is absent.                 |
-| `PUT /api/boxes/{box_id}/configuration` | Create a new demo profile and select it atomically; return `200`. Missing boxes return `404`. |
+| Method and path                         | Behaviour                                                                                                       |
+|-----------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `GET /api/boxes/{box_id}/configuration` | Return the selected desired profile; `404` if the box or selection is absent.                                   |
+| `PUT /api/boxes/{box_id}/configuration` | Select the submitted settings atomically and return `200`. An unchanged submission reuses the selected profile. |
 
 Example PUT body:
 
@@ -68,7 +71,8 @@ API while reading and queuing publication, so concurrent settings changes cannot
 queue an older profile after a newer one. Run one backend worker as documented.
 
 The selected profile in `box_configuration` is the durable source for retries;
-there is no new migration. Publication repeats on connection and every 30 seconds,
+the device confirmation column is added separately by migration 008. Publication repeats on connection and every 30
+seconds,
 including after a failed attempt or lost broker retained state. Each attempt has
 a 10-second timeout. A failed MQTT attempt does not undo saved settings. With
 `MQTT_ENABLED=false`, settings are saved without publication; enabling MQTT later
@@ -78,8 +82,9 @@ this backend instance, even if the API manages other boxes.
 Old profiles are never updated or deleted by these endpoints. Each sample retains
 its recorded profile, so latest-reading classification remains historical even
 when the user selects different limits. Delayed uploads using an older valid
-profile remain accepted. There is no device acknowledgement or configuration audit
-of individual operators in this feature.
+profile remain accepted. The device confirmation is stored separately in `box_configuration.applied_profile_id`.
+It starts as NULL and retains the last confirmed selection while a new one is pending.
+An operator can compare both columns after the Pi receives the updated limits.
 
 ## Verification
 
@@ -88,7 +93,7 @@ missing boxes, unchanged retries, profile retrieval and historical classificatio
 the [test guide](../../tests/backend/README.md).
 
 The configuration table was deployed on 7 November 2026; see the
-[deployment record](../operations/deployment.md). Retained delivery requires a
-separate backend deployment, broker ACL update and compatible Pi scripts. Follow
-the configuration rollout and integration checks in the MQTT guide; local tests do
-not establish that the hosted service or physical device has been updated.
+[deployment record](../operations/deployment.md).
+The [21 November deployment check](../operations/deployment.md#configuration-delivery-deployment--verified-21-november-2026)
+verified retained publication over TLS. Checking local adoption and the return
+confirmation on a physical Pi remains part of the [rollout](../operations/mqtt.md#configuration-rollout).
