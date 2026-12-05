@@ -143,7 +143,7 @@ the time of the latest successful temperature measurement.
 The label directs the user to the wrong date and creates an apparent contradiction
 between pages. This concerns time presentation, not data loss.
 
-<a href="../../assets/testing/sprint-9-2026-11-18/dashboard-last-measured-relative.png"><img src="../../assets/testing/sprint-9-2026-11-18/dashboard-last-measured-relative.png" alt="Dashboard shows 19:18 and 1 days ago without a date" width="720"></a>
+<a href="../../assets/testing/sprint-9-2026-11-18/dashboard-shortcuts.png"><img src="../../assets/testing/sprint-9-2026-11-18/dashboard-shortcuts.png" alt="Dashboard shows 19:18 and 1 days ago without a date" width="720"></a>
 <a href="../../assets/testing/sprint-9-2026-11-18/history-17-november-empty.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-17-november-empty.png" alt="History has no records for 17 November" width="720"></a>
 <a href="../../assets/testing/sprint-9-2026-11-18/alerts-17-november-empty.png"><img src="../../assets/testing/sprint-9-2026-11-18/alerts-17-november-empty.png" alt="Alerts has no records for 17 November" width="720"></a>
 
@@ -302,8 +302,8 @@ rather than only today's date.
 The supplied images concern History; they do not confirm equivalent behaviour in Alerts.
 
 <a href="../../assets/testing/sprint-9-2026-11-18/history-today-before-hour.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-today-before-hour.png" alt="Today explicitly shows 18 November" width="720"></a>
-<a href="../../assets/testing/sprint-9-2026-11-18/history-today-to-hour.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-today-to-hour.png" alt="The date disappears after Today → 1 hour" width="720"></a>
-<a href="../../assets/testing/sprint-9-2026-11-18/history-hour-empty-date-confirmation.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-hour-empty-date-confirmation.png" alt="Another screenshot of the empty date field in 1 hour mode" width="720"></a>
+<a href="../../assets/testing/sprint-9-2026-11-18/history-hour-filter-empty-date.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-hour-filter-empty-date.png" alt="The date disappears after Today → 1 hour" width="720"></a>
+<a href="../../assets/testing/sprint-9-2026-11-18/history-hour-filter-empty-date.png"><img src="../../assets/testing/sprint-9-2026-11-18/history-hour-filter-empty-date.png" alt="Another screenshot of the empty date field in 1 hour mode" width="720"></a>
 
 The user again questioned the usefulness of 1 hour in History: Dashboard already
 shows the latest hour, while analysing a past day should remain focused on that

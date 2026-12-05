@@ -57,7 +57,7 @@ See the [functional requirements](docs/requirements/functional-requirements.md) 
 [Open TempSafe](https://tempsafe.app) or go directly to the
 [dashboard](https://tempsafe.app/pages/dashboard.html).
 
-<img src="docs/tempsafe-qr.png" width="165" height="165" alt="Scan to open the TempSafe website">
+<img src="docs/assets/tempsafe-qr.png" width="165" height="165" alt="Scan to open the TempSafe website">
 
 Sign in with an account assigned to `TS-01`. Opening the dashboard or history without a valid session
 redirects to the sign-in page. Accounts are created by an operator; there is no self-registration form.
@@ -159,12 +159,7 @@ documents retain dated content.
 | Hardware                       | [Parts list](docs/hardware/hardware-parts-list.md) · [Wiring and Fritzing diagram](docs/hardware/prototype-wiring.md)                                                                                                                                                                                   |
 | Research                       | [Sensor research](docs/research/sensor-research.md) · [Database research](docs/research/database-research.md) · [All research](docs/research/)                                                                                                                                                          |
 | Testing                        | [System test plan](docs/testing/plans/initial-test-plan.md) · [Browser test results](docs/testing/plans/browser-test-plan.md) · [Sensor test](docs/testing/hardware/scd41-basic-readings.md) · [LED test](docs/testing/hardware/led-patterns.md) · [Buzzer test](docs/testing/hardware/buzzer-alert.md) |
-| Assessment and project records | [October G-CA1 design](docs/iot-gca/tempsafe-iot-gca1.docx) · [Presentation materials](docs/presentation/) · [AI chat log](docs/AI_Chat_Log.md)                                                                                                                                                         |
-
-The October G-CA1 design document and elevator pitch are historical assessment artefacts, not current setup
-instructions. They retain earlier proposals such as Pi 400, GPIO17/1 kΩ LED wiring, a 15°C lower threshold
-and client-certificate MQTT authentication. Current hardware, thresholds and broker access are documented
-in the guides above; the original assessment files are preserved as historical records.
+| Assessment and project records | [G-CA3 report](docs/tempsafe-iot-gca3.docx) · [Presentation materials](docs/presentation/) · [AI chat log](docs/AI_Chat_Log.md)                                                                                                                                                         |
 
 ## Licence
 

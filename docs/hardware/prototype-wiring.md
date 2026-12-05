@@ -11,7 +11,7 @@ now also includes the experimental external sensor; its exported image is shown 
 
 ## Experimental external sensor
 
-![Experimental two-sensor wiring](fritzing/two-sensor-experiment.png)
+![Experimental two-sensor wiring](../assets/hardware/two-sensor-experiment.png)
 
 The experimental AM2302/DHT22 uses 3.3 V power, GPIO4 (physical pin 7) for data,
 and ground. A 10 kΩ pull-up resistor connects DATA to 3.3 V; the sensor's third

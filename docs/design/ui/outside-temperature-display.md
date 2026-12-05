@@ -61,13 +61,13 @@ outside data none of it appears, so the website looks exactly as before until th
 Outside data never fills in for missing inside data. When the inside sensor has a gap, the inside line breaks and
 the grey **No data** band shows, whatever the outside sensor says.
 
-![Dashboard with the outside tile, forecast card and dashed line](../../assets/design/outside-temperature/dashboard.png)
+![Dashboard with the outside tile, forecast card and dashed line](../../assets/testing/dual-sensor-2026-11-21/03-dashboard-outside-tile-and-banner.png)
 
 ![Dashboard demo: only the outside sensor heated, blue card without time](../../assets/design/outside-temperature/outside-warm-card.png)
 
 ![History graph with the outside line](../../assets/design/outside-temperature/history.png)
 
-![Dashboard on a phone](../../assets/design/outside-temperature/phone.png)
+![Dashboard on a phone](../../assets/testing/dual-sensor-2026-11-21/08-phone-dashboard.png)
 
 ## When the blue card shows
 
