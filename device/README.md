@@ -17,9 +17,10 @@ from the FastAPI backend.
 | `device_check.py`                  | Inspects the queue and saved configuration; can back up and upgrade an existing queue.                                         | Yes                                 |
 | `start-tempsafe.sh`                | Starts the device processes together using the Pi virtual environment.                                                         | Yes                                 |
 | `start_tempsafe.py`                | Starts and stops both loggers and the MQTT publisher.                                                                          | Used by `start-tempsafe.sh`.        |
-| `scd41_basic_readings.py`          | Original standalone sensor test: prints temperature and writes timestamped readings to CSV, approximately every five seconds.  | Yes                                 |
-| `led_test.py`                      | Standalone LED pattern test; does not read temperature or use a database.                                                      | Yes                                 |
 | `mqtt_publisher.py`                | Sends pending readings from the local SQLite queue to the backend through MQTT over TLS and waits for server acknowledgements. | Yes                                 |
+
+The [experiments](experiments/) directory contains the standalone LED and sensor checks.
+Run the experiments from the device directory with the Pi virtual environment active.
 
 Keep the production files `temperature_readings.py`, `external_temperature_readings.py`,
 `mqtt_publisher.py`, `database.py`, `models.py`, `configuration.py`,
@@ -275,7 +276,7 @@ Do not commit the generated database or backup database files to Git.
 ## Standalone sensor test
 
 ```bash
-python scd41_basic_readings.py
+python experiments/scd41_basic_readings.py
 ```
 
 This is the earlier CSV test, not the main SQLite logger. It writes
@@ -286,17 +287,23 @@ before running it again.
 ## Standalone LED test
 
 ```bash
-python led_test.py
+python experiments/led_test.py
 ```
 
 The test shows five seconds off, five seconds steadily lit, then five
 repetitions of two short flashes and a pause. It switches the LED off
 and releases it when the test finishes.
 
+## Inside and outside sensor experiments
+
+To print readings from both sensors in the terminal, run `python experiments/external_temperature_test.py`.
+To record them in a timestamped CSV in the current directory, run `python experiments/external_temperature_experiment.py`.
+
 ## Test evidence
 
 - [SCD41 readings, SQLite storage and simulated sensor error test](../docs/testing/hardware/scd41-basic-readings.md)
 - [LED tests](../docs/testing/hardware/led-patterns.md)
+- [Inside and outside temperature experiment](../docs/testing/hardware/external-temperature-experiment.md)
 - [Temperature-triggered buzzer test](../docs/testing/hardware/buzzer-alert.md)
 
 The SCD41 test record includes a simulated error and a physical disconnection check.

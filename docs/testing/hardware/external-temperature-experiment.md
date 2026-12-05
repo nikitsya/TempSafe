@@ -4,9 +4,9 @@
 
 ## Initial two-sensor check — 19 November 2026
 
-The SCD41 and AM2302 were read together on the Raspberry Pi using
-`external_temperature_test.py`. The script printed readings to the terminal without saving
-or publishing them. During the check, the AM2302 was warmed by holding it in a hand.
+The SCD41 and AM2302 were read together on the Raspberry Pi. The script printed readings
+to the terminal without saving or publishing them. During the check, the AM2302 was warmed
+by holding it in a hand. [Two-sensor test script](../../../device/experiments/external_temperature_test.py)
 
 Both sensors returned readings. In the captured output, the outside reading rose from
 22.3 °C to 27.2 °C while the inside reading changed from 20.9 °C to 20.5 °C.
@@ -37,11 +37,11 @@ Existing internal-temperature Warning and Alert rules remain unchanged.
 - Breadboard, wires and a 10 kohm pull-up resistor for the AM2302.
 - Larger cardboard box and a reusable hot/cold pack warmed beforehand.
 
-The main temperature logger was stopped. `device/external_temperature_experiment.py`
-was run by itself to record both sensors. The warmed pack was already present in the
+The main temperature logger was stopped. The experiment script was run by itself
+to record both sensors. The warmed pack was already present in the
 larger box when recording began. The run continued for approximately 29 minutes.
 The sensors were read approximately every five seconds and sequentially, so their
-individual readings are not exactly simultaneous.
+individual readings are not exactly simultaneous. [Experiment script](../../../device/experiments/external_temperature_experiment.py)
 
 ## Measurement file
 
