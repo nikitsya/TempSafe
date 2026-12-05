@@ -19,18 +19,6 @@ function escapeHtml(text) {
         .replace(/"/g, '&quot;');
 }
 
-// Short local time: "14:20:05" for today, "3 Nov, 14:20" for other days.
-function formatTime(value) {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    const today = new Date();
-    const sameDay = date.toDateString() === today.toDateString();
-    return sameDay
-        ? date.toLocaleTimeString('en-IE', {hour: '2-digit', minute: '2-digit', second: '2-digit'})
-        : date.toLocaleString('en-IE', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
-}
-
 // Time of a reading with seconds, e.g. "16:41:16" (observation time, or the time the
 // server received it when the box clock was not set).
 function observationCell(reading) {
@@ -115,13 +103,6 @@ function hasGap(earlier, later) {
     if (!earlier || !later) return false;
     const seconds = secondsBetween(earlier, later);
     return seconds === null || seconds < 0 || seconds > MAX_GAP_SECONDS;
-}
-
-function graphTime(reading) {
-    if (!reading || !reading.clock_reliable || !reading.observed_at) return null;
-    const date = new Date(reading.observed_at);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleTimeString('en-IE', {hour: '2-digit', minute: '2-digit'});
 }
 
 function clock(date) {
@@ -475,13 +456,6 @@ function timeSpan(start, end) {
     return !b || a === b ? a : `${a} – ${b}`;
 }
 
-// Day of a row when it is not the day shown above the table: "from 16 Nov".
-function otherDay(date) {
-    if (!date || !lastDomain) return '';
-    const shown = lastDomain.from.toDateString();
-    return date.toDateString() === shown ? '' : `<small class="row-day">from ${escapeHtml(shortDay(date))}</small>`;
-}
-
 function renderIssues(readings, domain) {
     const issues = findIssues(readings, domain);
     if (issues.length === 0) {
@@ -514,14 +488,6 @@ function renderIssues(readings, domain) {
                 <tbody>${rows}</tbody>
             </table>
         </section>`;
-}
-
-// Time of a reading for history rows: observation time, or the receipt time
-// when the box clock was not set.
-function periodTime(reading) {
-    const t = readingTime(reading);
-    if (!t) return 'time unknown';
-    return clock(t);
 }
 
 // Date of a reading, e.g. "5 Nov 2026" (usability test finding 3).

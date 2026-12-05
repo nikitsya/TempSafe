@@ -367,10 +367,10 @@ function readNotifyState() {
     }
 }
 
-async function checkAlerts() {
+async function checkAlerts(signal) {
     try {
         const response = await fetch(`${API_BASE}/boxes/${NOTIFY_BOX_ID}/readings?limit=100`, {
-            headers: {Accept: 'application/json'}
+            headers: {Accept: 'application/json'}, signal
         });
         if (!response.ok) return;
         const readings = await response.json();
@@ -385,7 +385,7 @@ async function checkAlerts() {
         // its first reading is not in the list and the start seems to move forward on every
         // check (test 22 Nov: "Back in range" every 15 s with one reading every 5 s).
         // It is the same alert only if it still includes the last alert reading we saw.
-        // Otherwise it is a new alert, for example one that started while the site was
+        // Otherwise, it is a new alert, for example one that started while the site was
         // closed after the previous alert had ended, and it is announced once.
         const startCut = readings.indexOf(period.start) === readings.length - 1;
         if (startCut && saved && seq > saved.seq) {
@@ -444,11 +444,12 @@ function readDeviceState() {
     }
 }
 
-async function checkDevice() {
+async function checkDevice(signal) {
     try {
+        const options = {headers: {Accept: 'application/json'}, signal};
         const [statusResponse, readingsResponse] = await Promise.all([
-            fetch(`${API_BASE}/boxes/${NOTIFY_BOX_ID}/status`, {headers: {Accept: 'application/json'}}),
-            fetch(`${API_BASE}/boxes/${NOTIFY_BOX_ID}/readings?limit=20`, {headers: {Accept: 'application/json'}})
+            fetch(`${API_BASE}/boxes/${NOTIFY_BOX_ID}/status`, options),
+            fetch(`${API_BASE}/boxes/${NOTIFY_BOX_ID}/readings?limit=20`, options)
         ]);
         if (!statusResponse.ok || !readingsResponse.ok) return;
         const status = await statusResponse.json();
@@ -496,16 +497,31 @@ async function checkDevice() {
     }
 }
 
-// Run on every signed-in page (pages with a Sign out link).
+// Run on every signed-in page (pages with a Sign-out link).
 document.addEventListener('DOMContentLoaded', async () => {
     if (!document.querySelector('[data-signout]')) return;
     if (pushSupported()) navigator.serviceWorker.addEventListener('message', onPushMessage);
     // Keep this browser registered while notifications are on (no permission prompt here).
     if (notificationState() === 'on') await startPush();
-    checkAlerts();
-    checkDevice();
-    setInterval(() => {
-        checkAlerts();
-        checkDevice();
-    }, NOTIFY_CHECK_SECONDS * 1000);
+
+    const interval = NOTIFY_CHECK_SECONDS * 1000;
+    let checking = false;
+    async function poll() {
+        if (checking) return;
+        checking = true;
+        const controller = new AbortController();
+        // A stalled request must not block later checks.
+        const timeout = setTimeout(() => controller.abort(), 2 * interval);
+        try {
+            await Promise.all([checkAlerts(controller.signal), checkDevice(controller.signal)]);
+        } finally {
+            clearTimeout(timeout);
+            // A failed device request may still have a sibling request in progress.
+            controller.abort();
+            checking = false;
+        }
+    }
+
+    setInterval(poll, interval);
+    await poll();
 });
