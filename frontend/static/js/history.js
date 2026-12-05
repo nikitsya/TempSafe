@@ -328,7 +328,7 @@ function renderGraph(readings, domain) {
         if (left < lastLabelX + 10 || left + width > rightLimit) return;
         lastLabelX = left + width;
         svg += `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${plotTop}" y2="${plotBottom}" class="graph-grid-v"/>`;
-        svg += `<text x="${tx.toFixed(1)}" y="${plotBottom + 24}" text-anchor="${anchor}" class="graph-axis">${text}</text>`;
+        svg += `<text x="${tx.toFixed(1)}" y="${plotBottom + 24}" class="graph-axis axis-${anchor}">${text}</text>`;
     };
     if (domain) {
         const {from, to} = domain;
@@ -595,7 +595,7 @@ function renderAlertPeriods(readings, alertsOnly) {
     const periods = findStatePeriods(readings).filter((p) => !alertsOnly || p.state === 'high' || p.state === 'low');
     if (alertsOnly && !periods.length) return '<p class="period-none">No temperature alerts on this day.</p>';
     const issues = findIssues(readings, lastDomain);
-    // Box offline or sensor fault now: the last temperature row is not "Now" any more.
+    // When the box goes offline or a sensor fails, the last temperature period ends.
     // It ends at the last reading, and the ongoing No data / Sensor fault row comes first.
     const ongoing = issues.find((i) => i.ongoing);
     // A past day (or a period that ended) has nothing "Now": its last status ends at its last reading.
@@ -675,10 +675,14 @@ function renderAlertPeriods(readings, alertsOnly) {
 }
 
 function showMessage(container, className, title, text) {
-    container.innerHTML = `
-        <div class="banner ${className}" role="${className === 'error' ? 'alert' : 'status'}">
-            <strong>${escapeHtml(title)}</strong>${text ? '<br>' + escapeHtml(text) : ''}
-        </div>`;
+    const banner = document.createElement('div');
+    banner.className = className ? `banner ${className}` : 'banner';
+    banner.setAttribute('role', className === 'error' ? 'alert' : 'status');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    banner.append(heading);
+    if (text) banner.append(document.createElement('br'), text);
+    container.replaceChildren(banner);
 }
 
 // Time filter (FR-07). The API filters by Irish calendar dates (start_date and end_date, inclusive,
@@ -788,16 +792,18 @@ function renderFilter(days) {
     filter.innerHTML = `
         <p id="history-date-hint" class="date-hint">Last ${HISTORY_DAYS} days</p>
         <div class="date-step">
-            <button type="button" class="step-btn" id="day-prev" aria-label="Previous day" ${previous ? '' : 'disabled'}>←</button>
+            <button type="button" class="step-btn" id="day-prev" aria-label="Previous day">←</button>
             <label class="date-picker">
                 <span class="visually-hidden">Choose a day</span>
                 <select id="history-date" aria-describedby="history-date-hint"></select>
             </label>
-            <button type="button" class="step-btn" id="day-next" aria-label="Next day" ${next ? '' : 'disabled'}>→</button>
+            <button type="button" class="step-btn" id="day-next" aria-label="Next day">→</button>
         </div>`;
 
     const select = filter.querySelector('select');
-    const format = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeZone: 'UTC'});
+    const format = new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+    });
     for (const day of days) {
         select.add(new Option(format.format(new Date(day + 'T12:00:00Z')), day));
     }
@@ -816,10 +822,14 @@ function renderFilter(days) {
         renderFilter(days);
         const active = document.getElementById(activeId);
         (active && !active.disabled ? active : document.getElementById('history-date')).focus();
-        loadHistory();
+        return loadHistory();
     };
-    filter.querySelector('#day-prev').addEventListener('click', () => goToDay(previous));
-    filter.querySelector('#day-next').addEventListener('click', () => goToDay(next));
+    const previousButton = filter.querySelector('#day-prev');
+    const nextButton = filter.querySelector('#day-next');
+    previousButton.disabled = !previous;
+    nextButton.disabled = !next;
+    previousButton.addEventListener('click', () => goToDay(previous));
+    nextButton.addEventListener('click', () => goToDay(next));
     select.addEventListener('change', () => goToDay(select.value));
 }
 
@@ -911,6 +921,7 @@ function showView(focus) {
 }
 
 // One request to the readings API. Returns null after handling 401 or 404.
+/** @returns {Promise<TemperatureReading[]|null>} */
 async function fetchPage(query) {
     const container = document.getElementById('history');
     const response = await fetch(
@@ -927,10 +938,7 @@ async function fetchPage(query) {
         showMessage(container, 'error', 'No access', 'Ask your admin for access.');
         return null;
     }
-    if (!response.ok) {
-        throw new Error('API error: ' + response.status);
-    }
-    const page = await response.json();
+    const page = await readApiJson(response);
     return Array.isArray(page) ? page : [];
 }
 

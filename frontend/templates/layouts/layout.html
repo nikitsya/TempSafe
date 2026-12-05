@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>{{ title }} – TempSafe</title>
-    <link href="{{ url_for('static', path='css/main.css').path }}?v=61" rel="stylesheet">
+    <link href="{{ url_for('static', path='css/main.css').path }}?v=62" rel="stylesheet">
     <link href="{{ url_for('static', path='css/tempsafe-logo.png').path }}" rel="icon" sizes="192x192" type="image/png">
     <link href="{{ url_for('static', path='css/tempsafe-logo.png').path }}" rel="apple-touch-icon" sizes="192x192">
     <link href="{{ url_for('js', path='manifest.json').path }}" rel="manifest">
@@ -18,10 +18,10 @@
     {% endif %}
     {% block content %}{% endblock %}
 </main>
-<script src="{{ url_for('static', path='js/api.js').path }}?v=49"></script>
-<script src="{{ url_for('static', path='js/main.js').path }}?v=54"></script>
+<script src="{{ url_for('static', path='js/api.js').path }}?v=50"></script>
+<script src="{{ url_for('static', path='js/main.js').path }}?v=55"></script>
 {% if active_tab %}
-    <script src="{{ url_for('static', path='js/notifications.js').path }}?v=50"></script>
+    <script src="{{ url_for('static', path='js/notifications.js').path }}?v=51"></script>
 {% endif %}
 {% block scripts %}{% endblock %}
 </body>

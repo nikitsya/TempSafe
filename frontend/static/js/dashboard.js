@@ -428,7 +428,8 @@ function lastHourChart() {
         svg += recordedLimitLines(limits, x, y);
         for (let k = 0; k <= 4; k++) {
             const t = from + k * 15 * 60000;
-            svg += `<text class="graph-axis" x="${x(t)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}">${formatClock(new Date(t))}</text>`;
+            const anchor = k === 0 ? 'start' : k === 4 ? 'end' : 'middle';
+            svg += `<text class="graph-axis axis-${anchor}" x="${x(t)}" y="${H - 8}">${formatClock(new Date(t))}</text>`;
         }
         let bands = '';
         const band = (t1, t2, cls, label) => {
@@ -520,6 +521,7 @@ async function loadToday() {
             if (before !== null) url += `&before_sequence=${before}`;
             const response = await fetch(url);
             if (!response.ok) return;
+            /** @type {TemperatureReading[]} */
             const rows = await response.json();
             all.push(...rows);
             if (rows.length < 100) break;
@@ -569,7 +571,10 @@ function contactState(boxStatus) {
     return CONTACT_STATES[boxStatus.contact_status] || null;
 }
 
-// Convert API data into frontend data.
+/**
+ * @param {TemperatureReading} data
+ * @param {{contact_status: string, last_received_at: string|null}|null} [box]
+ */
 function convertReading(data, box = null) {
 
     // Check that the API returned a temperature profile.
@@ -828,13 +833,8 @@ async function loadTemperature() {
             }
         }
 
-        // Handle request errors.
-        if (!response.ok) {
-            throw new Error('API error: ' + response.status);
-        }
-
         // Read and check the JSON response before saving it.
-        const data = await response.json();
+        const data = await readApiJson(response);
         convertReading(data);
 
         // Device contact is optional: if it fails, the reading is still shown.
@@ -876,8 +876,6 @@ async function loadTemperature() {
 
 // Start loading and refreshing when the page opens.
 document.addEventListener('DOMContentLoaded', () => {
-    loadTemperature();
-
     // Ask the API for new data every five seconds.
     setInterval(loadTemperature, REFRESH_SECONDS * 1000);
 
@@ -885,9 +883,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(showLastData, TICK_SECONDS * 1000);
 
     // Refresh at once when the user comes back to the tab.
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'visible') {
-            loadTemperature();
+            await loadTemperature();
         }
     });
+    return loadTemperature();
 });

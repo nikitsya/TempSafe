@@ -216,10 +216,12 @@ async function stopPushForSignOut() {
 
 // A push that arrives while a TempSafe tab is visible comes here instead of the system
 // notification (js/sw.js). Alert is already shown by checkAlerts(); Warning gets a pop-up.
-function onPushMessage(event) {
-    const message = event.data || {};
+/** @param {MessageEvent<{type: string, data?: TempSafePushData}>} event */
+async function onPushMessage(event) {
+    const message = event.data;
+    if (!message) return;
     if (message.type === 'tempsafe-push-renew') {
-        if (notificationState() === 'on') startPush();
+        if (notificationState() === 'on') await startPush();
         return;
     }
     if (message.type !== 'tempsafe-push' || !message.data || message.data.state !== 'Warning') return;
@@ -453,6 +455,7 @@ async function checkDevice(signal) {
         ]);
         if (!statusResponse.ok || !readingsResponse.ok) return;
         const status = await statusResponse.json();
+        /** @type {TemperatureReading[]} */
         const readings = await readingsResponse.json();
         const saved = readDeviceState();
 

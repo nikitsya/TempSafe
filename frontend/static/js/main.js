@@ -9,22 +9,6 @@ document.addEventListener('keydown', () => {
     document.documentElement.removeAttribute('data-pointer-focus');
 }, true);
 
-async function showApiStatus() {
-    const status = document.getElementById('api-status');
-    if (!status) return;
-    try {
-        const data = await apiGet('/health');
-        const ok = data.status === 'ok';
-        status.textContent = ok ? 'API connected' : 'API not ready';
-        status.className = `api-status ${ok ? 'ok' : 'down'}`;
-    } catch (error) {
-        status.textContent = 'API not reachable';
-        status.className = 'api-status down';
-    }
-}
-
-document.addEventListener('DOMContentLoaded', showApiStatus);
-
 document.addEventListener('DOMContentLoaded', async () => {
     const account = document.querySelector('[data-account-name]');
     if (!account) return;
@@ -55,18 +39,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof stopPushForSignOut === 'function') await stopPushForSignOut();
                 const response = await fetch(`${API_BASE}/logout`, {method: 'POST'});
                 // The backend answers 204 No Content when the session has ended.
-                if (response.status !== 204) {
-                    throw new Error(`Sign out failed: ${response.status}`);
+                if (response.status === 204) {
+                    goToSignIn('signed-out');
+                    return;
                 }
-                goToSignIn('signed-out');
+                console.error(`Sign out failed: ${response.status}`);
             } catch (error) {
                 console.error(error);
-                if (errorBanner) {
-                    errorBanner.textContent = "We couldn't confirm that you've signed out. Please try again.";
-                    errorBanner.hidden = false;
-                }
-                link.removeAttribute('aria-disabled');
             }
+            if (errorBanner) {
+                errorBanner.textContent = "We couldn't confirm that you've signed out. Please try again.";
+                errorBanner.hidden = false;
+            }
+            link.removeAttribute('aria-disabled');
         });
     });
 });

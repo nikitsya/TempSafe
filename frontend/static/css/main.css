@@ -66,18 +66,6 @@
     --radius-card: 14px;
     --radius-control: 8px;
     --focus: #424952;
-
-    /* Old names still used by a few rules */
-    --teal: var(--accent);
-    --teal-dark: var(--accent-dark);
-    --mint: var(--accent-soft);
-    --mint-line: #c5d7ee;
-    --green: var(--normal);
-    --green-bg: var(--normal-bg);
-    --amber: var(--warning);
-    --amber-bg: var(--warning-bg);
-    --red: var(--alert);
-    --red-bg: var(--alert-bg);
 }
 
 * {
@@ -372,10 +360,6 @@ input:focus-visible {
     border-color: #a9d8bb;
     background: var(--normal-bg);
     color: var(--normal);
-}
-
-.api-status {
-    display: none;
 }
 
 /* ---------- Sign-in page ---------- */
@@ -1012,26 +996,6 @@ input:focus-visible {
     background: var(--accent-soft);
 }
 
-/* Table title with the period date once on the right */
-.state-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.state-head .state-title {
-    margin: 0;
-}
-
-.row-day {
-    display: block;
-    color: var(--muted);
-    font-size: 13px;
-}
-
 .history-summary {
     margin: 0 0 14px;
     font-size: 15px;
@@ -1088,10 +1052,6 @@ input:focus-visible {
     background: #f8fafc;
 }
 
-.period-date {
-    white-space: nowrap;
-}
-
 .cell-warning {
     color: var(--warning);
     font-weight: 600;
@@ -1137,10 +1097,6 @@ input:focus-visible {
     font-size: 17px;
     font-weight: 600;
     text-align: center;
-}
-
-.period-note {
-    margin: 10px 0 0;
 }
 
 .now-chip {
@@ -1392,15 +1348,6 @@ input:focus-visible {
     }
 }
 
-.graph-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 4px;
-}
-
 .graph-name {
     font-size: 20px;
     font-weight: 600;
@@ -1428,6 +1375,18 @@ input:focus-visible {
 .graph-axis {
     fill: var(--muted);
     font-size: 14px;
+}
+
+.graph-axis.axis-start {
+    text-anchor: start;
+}
+
+.graph-axis.axis-middle {
+    text-anchor: middle;
+}
+
+.graph-axis.axis-end {
+    text-anchor: end;
 }
 
 .graph-axis-title {

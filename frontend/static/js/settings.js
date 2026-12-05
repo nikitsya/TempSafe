@@ -170,10 +170,7 @@ async function saveLimits(proposed) {
             renderForm(proposed);
             return;
         }
-        if (!response.ok) {
-            throw new Error('API error: ' + response.status);
-        }
-        currentLimits = await response.json();
+        currentLimits = await readApiJson(response);
         renderForm();
         showSettingsMessage('success', 'Saved',
             'The website uses these limits for new readings once the box updates.');
@@ -232,10 +229,7 @@ async function loadLimits() {
             renderNoAccess();
             return;
         }
-        if (!response.ok) {
-            throw new Error('API error: ' + response.status);
-        }
-        currentLimits = await response.json();
+        currentLimits = await readApiJson(response);
         renderForm();
     } catch (error) {
         console.error('Settings error:', error);
@@ -284,8 +278,7 @@ function renderNotifications() {
     box.innerHTML = `
         <div class="switch-row">
             <span class="switch-label" id="notify-label">Notifications</span>
-            <button aria-checked="${on}" aria-labelledby="notify-label" class="switch" id="notify-switch"
-                    role="switch" type="button" ${disabled ? 'disabled aria-describedby="notify-help"' : 'aria-describedby="notify-why"'}>
+            <button aria-labelledby="notify-label" class="switch" id="notify-switch" role="switch" type="button">
                 <span aria-hidden="true" class="switch-text">${on ? 'On' : 'Off'}</span>
                 <span aria-hidden="true" class="switch-thumb"></span>
             </button>
@@ -294,6 +287,9 @@ function renderNotifications() {
         : `<p class="muted switch-help" id="notify-why">${notifyWhy(on)}</p>`}`;
 
     const toggle = document.getElementById('notify-switch');
+    toggle.setAttribute('aria-checked', String(on));
+    toggle.setAttribute('aria-describedby', disabled ? 'notify-help' : 'notify-why');
+    toggle.disabled = disabled;
     toggle.addEventListener('click', async () => {
         toggle.disabled = true;
         if (notificationState() === 'on') {
@@ -312,12 +308,12 @@ document.addEventListener('tempsafe-push-state', () => {
     if (toggle && !toggle.disabled) renderNotifications();
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     limitForm.addEventListener('input', updateReviewButton);
     limitForm.addEventListener('submit', event => {
         event.preventDefault();
         checkForm();
     });
     renderNotifications();
-    loadLimits();
+    await loadLimits();
 });

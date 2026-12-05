@@ -30,7 +30,6 @@ or password-reset form. See the [deployment notes](../docs/operations/deployment
 | `static/js/signin.js`, `static/js/settings.js`                                | Sign-in, validation and the limit review and save steps                  |
 | `static/js/dashboard.js`, `static/js/history.js`, `static/js/chart-cursor.js` | Live readings, charts, keyboard and pointer selection, and CSV downloads |
 | `static/js/notifications.js`, `static/js/sw.js`, `static/js/manifest.json`    | Browser notifications, Web Push and the installed web app                |
-| `static/js/sample-data.js`                                                    | Legacy fixtures for development                                          |
 
 The [page routes](../backend/tempsafe/pages.py) select each template and its active navigation tab.
 The public page addresses remain under `/pages/`. FastAPI serves styles and scripts under

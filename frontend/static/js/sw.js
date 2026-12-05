@@ -1,7 +1,6 @@
 // TempSafe service worker: shows Web Push notifications when the TempSafe tab is closed.
 // The server sends one push when the inside temperature of a box changes to Warning or Alert
-// (docs/operations/web-push.md). The message is JSON:
-//   {box_id, state, temperature_c, observed_at (UTC), sample_id}
+// (docs/operations/web-push.md).
 // The notification tag is the sample ID, so a second delivery of the same event
 // (after a network timeout on the server) replaces the first one instead of adding another.
 //
@@ -11,6 +10,15 @@
 // so there it is always shown.
 
 const DASHBOARD_URL = '/pages/dashboard.html';
+
+/**
+ * @typedef {Object} TempSafePushData
+ * @property {string} box_id
+ * @property {'Warning'|'Alert'} state
+ * @property {string} temperature_c
+ * @property {string} observed_at UTC timestamp.
+ * @property {string} sample_id
+ */
 
 function pushTime(observedAt) {
     const time = new Date(observedAt);
@@ -35,6 +43,7 @@ function mustShowEveryPush() {
     return /Safari/.test(agent) && !/Chrome|Chromium|Android|Edg\//.test(agent);
 }
 
+/** @param {TempSafePushData} data */
 async function handlePush(data) {
     const tabs = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
     const visible = tabs.filter((tab) => tab.visibilityState === 'visible');
@@ -46,7 +55,6 @@ async function handlePush(data) {
     await self.registration.showNotification(message.title, {
         body: message.body,
         tag: String(data.sample_id || `${data.box_id}-${data.state}`),
-        renotify: false,
         requireInteraction: data.state === 'Alert',
         data: {url: DASHBOARD_URL},
     });
