@@ -15,29 +15,29 @@ sequenceDiagram
     participant SW as Service worker
     participant B as Browser push service
     participant S as TempSafe server
-    U->>P: Turn on the Notifications switch in Settings
+    U ->> P: Turn on the Notifications switch in Settings
     alt Notification API unavailable or permission blocked
-        P-->>U: Disabled switch with an explanation
+        P -->> U: Disabled switch with an explanation
     else Permission can be requested
-        P->>U: Browser permission prompt
+        P ->> U: Browser permission prompt
         alt Permission denied
-            P-->>U: Switch stays off and Settings explains blocked permission
+            P -->> U: Switch stays off and Settings explains blocked permission
         else Permission granted
             alt Web Push available and server key configured
-                P->>SW: Register service worker
-                P->>B: Subscribe with VAPID public key
-                B-->>P: Subscription endpoint and keys
-                P->>S: POST /api/push/subscriptions (signed-in session)
-                S-->>P: Subscription saved for the signed-in user
+                P ->> SW: Register service worker
+                P ->> B: Subscribe with VAPID public key
+                B -->> P: Subscription endpoint and keys
+                P ->> S: POST /api/push/subscriptions (signed-in session)
+                S -->> P: Subscription saved for the signed-in user
             else Web Push unavailable
-                P-->>U: Messages available while TempSafe is open
+                P -->> U: Messages available while TempSafe is open
             end
         end
     end
-    Note over S,B: On a Warning or Alert transition the server sends a push to authorised subscriptions only
-    S->>B: Push message
-    B->>SW: Push event
-    SW->>U: Show notification, tap opens the dashboard
+    Note over S, B: On a Warning or Alert transition the server sends a push to authorised subscriptions only
+    S ->> B: Push message
+    B ->> SW: Push event
+    SW ->> U: Show notification, tap opens the dashboard
 ```
 
 ## UI states
@@ -55,11 +55,11 @@ The Notifications switch is in Settings. The text under it explains each state.
 
 ## Where each notification comes from
 
-| Moment                               | Tab closed            | Tab open and visible                      |
-|--------------------------------------|-----------------------|-------------------------------------------|
-| Warning starts                       | Web Push notification | Amber Warning pop-up (from the push)      |
-| Alert starts                         | Web Push notification | Alert pop-up (page check every 15 s)      |
-| Back in range, Sensor fault, Offline, Back online | No Web Push | Pop-up and optional browser notification |
+| Moment                                            | Tab closed            | Tab open and visible                     |
+|---------------------------------------------------|-----------------------|------------------------------------------|
+| Warning starts                                    | Web Push notification | Amber Warning pop-up (from the push)     |
+| Alert starts                                      | Web Push notification | Alert pop-up (page check every 15 s)     |
+| Back in range, Sensor fault, Offline, Back online | No Web Push           | Pop-up and optional browser notification |
 
 The worker uses the `sample_id` as the notification tag so repeated deliveries replace the same
 notification. It usually forwards a push to a visible page. On Safari it shows a system notification
@@ -84,7 +84,8 @@ the old subscription is not moved: the server answers 409 and the switch turns o
 ## Browser checks
 
 The [desktop Chrome test](../../testing/web/web-push-frontend-test-2026-11-29.md) used the real backend,
-a test subscription and a local push service. On 5 December a [physical iPhone](../../testing/web/iphone-web-push-2026-12-05.md)
+a test subscription and a local push service. On 5 December
+a [physical iPhone](../../testing/web/iphone-web-push-2026-12-05.md)
 received all three notifications with the Home Screen app closed. That check used synthetic readings and
 called the hosted sender directly. Android delivery and timing from physical Pi ingestion through the
 automatic queue to the phone remain unverified.

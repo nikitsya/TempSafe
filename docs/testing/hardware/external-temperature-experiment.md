@@ -41,7 +41,8 @@ The main temperature logger was stopped. The experiment script was run by itself
 to record both sensors. The warmed pack was already present in the
 larger box when recording began. The run continued for approximately 29 minutes.
 The sensors were read approximately every five seconds and sequentially, so their
-individual readings are not exactly simultaneous. [Experiment script](../../../device/experiments/external_temperature_experiment.py)
+individual readings are not exactly
+simultaneous. [Experiment script](../../../device/experiments/external_temperature_experiment.py)
 
 ## Measurement file
 

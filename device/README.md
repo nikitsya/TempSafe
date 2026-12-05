@@ -295,7 +295,8 @@ and releases it when the test finishes.
 ## Inside and outside sensor experiments
 
 To print readings from both sensors in the terminal, run `python experiments/external_temperature_test.py`.
-To record them in a timestamped CSV in the current directory, run `python experiments/external_temperature_experiment.py`.
+To record them in a timestamped CSV in the current directory, run
+`python experiments/external_temperature_experiment.py`.
 
 ## Test evidence
 

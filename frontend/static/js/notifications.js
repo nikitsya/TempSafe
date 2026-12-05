@@ -509,6 +509,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const interval = NOTIFY_CHECK_SECONDS * 1000;
     let checking = false;
+
     async function poll() {
         if (checking) return;
         checking = true;

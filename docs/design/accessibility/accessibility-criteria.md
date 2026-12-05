@@ -24,7 +24,8 @@ UX identifiers refer to the [manual UX tests](../../testing/plans/initial-test-p
 
 These Playwright checks ran against the original HTML prototype in October 2026.
 The US-UI identifiers refer to the [UI user stories](../ui/ui-user-stories.md).
-For results from the current website, see the [5 December accessibility recheck](../../testing/accessibility/accessibility-recheck-2026-12-05.md).
+For results from the current website, see
+the [5 December accessibility recheck](../../testing/accessibility/accessibility-recheck-2026-12-05.md).
 
 | ID    | Test                                                                | Expected result                                           | Criteria |
 |-------|---------------------------------------------------------------------|-----------------------------------------------------------|----------|
@@ -41,4 +42,5 @@ For results from the current website, see the [5 December accessibility recheck]
 | BT-11 | History range with no readings.                                     | "No observations found for this period."                  | US-UI-06 |
 | BT-12 | Mobile viewport 320 px.                                             | No horizontal scroll on the current status page.          | AC-09    |
 
-The manual UX checks cover status symbols, screen reader announcements, visible keyboard focus, contrast and touch target size.
+The manual UX checks cover status symbols, screen reader announcements, visible keyboard focus, contrast and touch
+target size.

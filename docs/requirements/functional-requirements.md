@@ -50,7 +50,7 @@ medicine storage range.
 | Sampling interval | 30 seconds                                                                                                                                            |
 | Reading freshness | 90 seconds from observation time                                                                                                                      |
 | Phone channel     | Web Push with user permission and a supported browser. Check home-screen installation where required and the 60-second online receipt target.         |
-| Local buffer      | At least 24 hours (2,880 attempts per sensor at 30-second intervals, or 5,760 for both sensors)                                                                                      |
+| Local buffer      | At least 24 hours (2,880 attempts per sensor at 30-second intervals, or 5,760 for both sensors)                                                       |
 | Threshold profile | Immutable versioned lower/upper limits, early-warning threshold and source note; configured by the team, not hard-coded as a universal medicine range |
 
 ## 4. Use cases

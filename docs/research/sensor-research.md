@@ -20,7 +20,8 @@ Sulphate 10 mg/1 ml, Fentanyl 100 mcg/2 ml, Ketamine 200 mg/20 ml and Ketamine 5
 
 For the product information reviewed for this project, morphine and fentanyl have an upper storage limit of 25°C. The
 table below includes only the medications for which this temperature limit is relevant to the prototype. Because these
-medicines may be stored in the same controlled drug box, the seeded demonstration profile uses 25°C as its upper threshold. Users can change the limits in Settings.
+medicines may be stored in the same controlled drug box, the seeded demonstration profile uses 25°C as its upper
+threshold. Users can change the limits in Settings.
 
 | Medication                   | Storage Conditions                                           |
 |------------------------------|--------------------------------------------------------------|
@@ -46,8 +47,10 @@ The 24°C warning level is a project-defined early warning, not a clinical stora
 
 **Chosen option: Adafruit SCD-41 (already owned by the team).** This is primarily a CO₂ sensor with integrated
 temperature and humidity measurement and an I²C interface. The prototype uses its temperature readings only; humidity
-and CO₂ reporting are outside this release. The prototype also uses an AM2302 (DHT22) to measure the air outside the box.
-Only inside readings drive the alarms. See the [two-sensor wiring](../hardware/prototype-wiring.md#experimental-external-sensor).
+and CO₂ reporting are outside this release. The prototype also uses an AM2302 (DHT22) to measure the air outside the
+box.
+Only inside readings drive the alarms. See
+the [two-sensor wiring](../hardware/prototype-wiring.md#experimental-external-sensor).
 Validate temperature readings against a reference thermometer in the assembled box, including the effect of sensor
 self-heating and placement; agree any temperature offset and acceptance tolerance from the manufacturer guidance
 and measured results before evaluating temperature alerts.

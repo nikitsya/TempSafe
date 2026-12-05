@@ -124,8 +124,8 @@ and a signed-in user's access each need a separate check.
 
 Every signed-in page checks up to 100 recent inside readings and the device status every 15 seconds.
 An **Alert** pop-up shows the temperature and duration, for example *26.4°C · 4 min*.
-It updates while the alert lasts. **Back in range** announces recovery. The page also reports
-**Sensor fault**, **Offline** and **Back online**. It remembers the last alert in browser storage
+It updates while the alert lasts. **Back in range** announces recovery. The page also reports **Sensor fault**,
+**Offline** and **Back online**. It remembers the last alert in browser storage
 so that a first visit skips temperature alerts that have already ended.
 
 With notifications enabled, selecting a notification created by the page opens Alerts.

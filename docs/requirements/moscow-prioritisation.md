@@ -2,44 +2,47 @@
 
 The 8 November 2026 review recorded priorities for 15 functional requirements. FR-13 moved
 from Should Have to Must Have. The [functional requirements](functional-requirements.md) define
-the acceptance criteria. The prototype also includes the [outside comparison sensor](../operations/dual-sensor-rollout.md)
+the acceptance criteria. The prototype also includes
+the [outside comparison sensor](../operations/dual-sensor-rollout.md)
 added after that review.
 
 ## Feature priority matrix
 
 ✓ marks the current priority. In the FR-13 row, ← points from its former priority to its current one.
-Items without an FR ID are follow-up ideas or exclusions. The implementation notes below distinguish delivered behaviour from open checks.
+Items without an FR ID are follow-up ideas or exclusions. The implementation notes below distinguish delivered behaviour
+from open checks.
 
-| ID    | Feature                                                                              | Must Have | Should Have | Could Have | Won’t Have This Time |
-|-------|--------------------------------------------------------------------------------------|:---------:|:-----------:|:----------:|:--------------------:|
-| FR-01 | Sign in and sign out                                                                 |    ✓     |             |            |                      |
-| FR-02 | Restrict access to the assigned prototype box                                        |    ✓     |             |            |                      |
-| FR-03 | Measure and record internal temperature                                              |    ✓     |             |            |                      |
-| FR-04 | Show the latest temperature and its freshness                                        |    ✓     |             |            |                      |
-| FR-05 | Classify readings against a configured profile                                       |    ✓     |             |            |                      |
-| FR-06 | Provide a local LED warning                                                          |    ✓     |             |            |                      |
-| FR-07 | Display temperature history                                                          |    ✓     |             |            |                      |
-| FR-08 | Flag a possible loss of device contact                                               |    ✓     |             |            |                      |
-| FR-09 | Buffer readings while offline                                                        |    ✓     |             |            |                      |
-| FR-10 | Handle duplicate and delayed uploads                                                 |    ✓     |             |            |                      |
-| FR-11 | Refresh the dashboard automatically                                                  |           |     ✓      |            |                      |
-| FR-12 | Record review of a flagged sample                                                    |           |     ✓      |            |                      |
-| FR-13 | Estimate observed excursion periods                                                  |    ✓     |      ←      |            |                      |
-| FR-14 | Send phone notifications                                                             |    ✓     |             |            |                      |
-| FR-15 | Provide an audible buzzer alert                                                      |           |     ✓      |            |                      |
-| —     | Native mobile application                                                            |           |             |     ✓     |                      |
-| —     | Automatic cooling or temperature regulation                                          |           |             |            |          ✓          |
-| —     | GPS tracking and box-opening detection                                               |           |             |            |          ✓          |
-| —     | Humidity reporting and weight measurement |           |             |            |          ✓          |
-| —     | Integration with ambulance-service systems or ePCR                                   |           |             |            |          ✓          |
-| —     | Patient records, medication administration and controlled-drug accounting            |           |             |            |          ✓          |
-| —     | Automated clinical decisions about medicine use or disposal                          |           |             |            |          ✓          |
-| —     | Clinical deployment or testing with real medicines                                   |           |             |            |          ✓          |
+| ID    | Feature                                                                   | Must Have | Should Have | Could Have | Won’t Have This Time |
+|-------|---------------------------------------------------------------------------|:---------:|:-----------:|:----------:|:--------------------:|
+| FR-01 | Sign in and sign out                                                      |    ✓     |             |            |                      |
+| FR-02 | Restrict access to the assigned prototype box                             |    ✓     |             |            |                      |
+| FR-03 | Measure and record internal temperature                                   |    ✓     |             |            |                      |
+| FR-04 | Show the latest temperature and its freshness                             |    ✓     |             |            |                      |
+| FR-05 | Classify readings against a configured profile                            |    ✓     |             |            |                      |
+| FR-06 | Provide a local LED warning                                               |    ✓     |             |            |                      |
+| FR-07 | Display temperature history                                               |    ✓     |             |            |                      |
+| FR-08 | Flag a possible loss of device contact                                    |    ✓     |             |            |                      |
+| FR-09 | Buffer readings while offline                                             |    ✓     |             |            |                      |
+| FR-10 | Handle duplicate and delayed uploads                                      |    ✓     |             |            |                      |
+| FR-11 | Refresh the dashboard automatically                                       |           |     ✓      |            |                      |
+| FR-12 | Record review of a flagged sample                                         |           |     ✓      |            |                      |
+| FR-13 | Estimate observed excursion periods                                       |    ✓     |      ←      |            |                      |
+| FR-14 | Send phone notifications                                                  |    ✓     |             |            |                      |
+| FR-15 | Provide an audible buzzer alert                                           |           |     ✓      |            |                      |
+| —     | Native mobile application                                                 |           |             |     ✓     |                      |
+| —     | Automatic cooling or temperature regulation                               |           |             |            |          ✓          |
+| —     | GPS tracking and box-opening detection                                    |           |             |            |          ✓          |
+| —     | Humidity reporting and weight measurement                                 |           |             |            |          ✓          |
+| —     | Integration with ambulance-service systems or ePCR                        |           |             |            |          ✓          |
+| —     | Patient records, medication administration and controlled-drug accounting |           |             |            |          ✓          |
+| —     | Automated clinical decisions about medicine use or disposal               |           |             |            |          ✓          |
+| —     | Clinical deployment or testing with real medicines                        |           |             |            |          ✓          |
 
 ## Implementation notes
 
 - **FR-01–02.** The backend checks sessions and box assignments. The dashboard displays **No access**
-  for an inaccessible box. See the [API contract](../api/api-contract.md#authentication) and [dashboard](../../frontend/static/js/dashboard.js).
+  for an inaccessible box. See the [API contract](../api/api-contract.md#authentication)
+  and [dashboard](../../frontend/static/js/dashboard.js).
 - **FR-03–06, FR-08 and FR-11.** The Pi records the outcome of each sampling attempt with a sequence number.
   When its clock is unsynchronised it stores a null observation time. Inside measurements control the LED.
   The dashboard polls every five seconds. **Last measured** shows the age of the reading.
@@ -48,13 +51,15 @@ Items without an FR ID are follow-up ideas or exclusions. The implementation not
   See the [device guide](../../device/README.md) and [frontend guide](../../frontend/README.md#dashboard-behaviour).
 - **FR-07 and FR-13.** History offers a graph and table for each of the last seven Irish calendar days.
   Alerts shows excursion times, estimated durations and peak temperatures. Sensor faults and time gaps break
-  continuity. The two sensors share a sequence counter. See the [history guide](../../frontend/README.md#history-behaviour-and-limitations).
+  continuity. The two sensors share a sequence counter. See
+  the [history guide](../../frontend/README.md#history-behaviour-and-limitations).
 - **FR-09–10.** The Pi keeps unacknowledged readings in SQLite and retries with the original identifiers.
   The backend acknowledges storage after the database commit. The 24-hour offline run with a physical
   restart remains an acceptance check. See the [MQTT guide](../operations/mqtt.md#validation-and-remaining-work)
   and [test plan](../testing/plans/initial-test-plan.md).
 - **FR-12.** MySQL has a review table. Recording a review has no API endpoint or user-interface control.
-- **FR-14.** The hosted sender delivered three temperature notifications to a [physical iPhone](../testing/web/iphone-web-push-2026-12-05.md)
+- **FR-14.** The hosted sender delivered three temperature notifications to
+  a [physical iPhone](../testing/web/iphone-web-push-2026-12-05.md)
   with the app closed. Timing a physical Pi reading through the automatic delivery queue remains an
   [open check](../testing/backend/release-handover-71825.md#remaining-handover-checks).
 - **FR-15.** The passive buzzer sounds during an Alert. A manual silence control remains open.
@@ -117,12 +122,12 @@ A native mobile application is a possible follow-up, subject to team agreement. 
 
 ## Won't Have This Time
 
-| Feature                                                                              | Reason for exclusion                                                                            |
-|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| Automatic cooling or temperature regulation                                          | Monitoring is the core goal; active regulation introduces additional hardware and control work. |
-| GPS tracking and box-opening detection                                               | These do not support the selected temperature-monitoring journey directly.                      |
-| Humidity reporting and weight measurement | The prototype uses both sensors for temperature and has no weight sensor.           |
-| Integration with ambulance-service systems or ePCR                                   | Requires external access and integration beyond the bench prototype.                            |
-| Patient records, medication administration and controlled-drug accounting            | Outside the agreed monitoring scope.                                                            |
-| Automated clinical decisions about medicine use or disposal                          | The prototype reports observations; staff follow their service's procedures.                    |
-| Clinical deployment or testing with real medicines                                   | The assessed prototype is limited to demonstration and bench testing.                           |
+| Feature                                                                   | Reason for exclusion                                                                            |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| Automatic cooling or temperature regulation                               | Monitoring is the core goal; active regulation introduces additional hardware and control work. |
+| GPS tracking and box-opening detection                                    | These do not support the selected temperature-monitoring journey directly.                      |
+| Humidity reporting and weight measurement                                 | The prototype uses both sensors for temperature and has no weight sensor.                       |
+| Integration with ambulance-service systems or ePCR                        | Requires external access and integration beyond the bench prototype.                            |
+| Patient records, medication administration and controlled-drug accounting | Outside the agreed monitoring scope.                                                            |
+| Automated clinical decisions about medicine use or disposal               | The prototype reports observations; staff follow their service's procedures.                    |
+| Clinical deployment or testing with real medicines                        | The assessed prototype is limited to demonstration and bench testing.                           |

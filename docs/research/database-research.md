@@ -15,15 +15,15 @@ table. See the [volume estimates](temperature-sample-volume.md) for both configu
 
 ## 1. System technologies and languages
 
-| Component              | Proposed technology              | Language or format       | Role in TempSafe                                                    |
-|------------------------|----------------------------------|--------------------------|---------------------------------------------------------------------|
-| Device application     | Raspberry Pi application         | Python                   | Timestamp and queue inside and outside temperature samples   |
-| Device's local storage | SQLite                           | SQL through Python       | Keep an offline upload queue on the device                          |
-| Network messages       | MQTT over TLS                    | JSON payloads            | Publish observations through the broker to the FastMQTT subscriber  |
-| Backend                | FastAPI                          | Python                   | Authenticate devices and users, validate messages and retrieve data |
-| Database connector     | SQLAlchemy with aiomysql         | Python                   | Execute parameterised MySQL queries asynchronously                  |
-| Central database       | MySQL with InnoDB                | SQL                      | Store boxes, access permissions and historical observations         |
-| User interface         | Web application                  | HTML, CSS and JavaScript | Display temperature, freshness, history and warnings                |
+| Component              | Proposed technology      | Language or format       | Role in TempSafe                                                    |
+|------------------------|--------------------------|--------------------------|---------------------------------------------------------------------|
+| Device application     | Raspberry Pi application | Python                   | Timestamp and queue inside and outside temperature samples          |
+| Device's local storage | SQLite                   | SQL through Python       | Keep an offline upload queue on the device                          |
+| Network messages       | MQTT over TLS            | JSON payloads            | Publish observations through the broker to the FastMQTT subscriber  |
+| Backend                | FastAPI                  | Python                   | Authenticate devices and users, validate messages and retrieve data |
+| Database connector     | SQLAlchemy with aiomysql | Python                   | Execute parameterised MySQL queries asynchronously                  |
+| Central database       | MySQL with InnoDB        | SQL                      | Store boxes, access permissions and historical observations         |
+| User interface         | Web application          | HTML, CSS and JavaScript | Display temperature, freshness, history and warnings                |
 
 ## 2. Data requirements
 
@@ -92,7 +92,8 @@ a second competing central database. Proposed intervals are starting values for 
 
 The schema is defined in [`database/schema.sql`](../../database/schema.sql).
 See the [database setup and schema review](../../database/README.md) for MySQL requirements,
-initialisation commands, integrity checks and application responsibilities. The SQL examples below select inside measurements. The [API contract](../api/api-contract.md#dashboard-api-contract)
+initialisation commands, integrity checks and application responsibilities. The SQL examples below select inside
+measurements. The [API contract](../api/api-contract.md#dashboard-api-contract)
 describes the queries exposed by the running application.
 
 `auth_subject` stores the case-sensitive local login identifier and `password_hash` its Argon2id hash.

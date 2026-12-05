@@ -58,5 +58,7 @@ excursion occurred. She identifies the recorded event interval as 14:00–14:20,
 and its maximum temperature as 28.1°C. The completed event remains accessible even though the current status is Normal.
 
 The demonstration estimates duration from the first above-limit observation to the first subsequent observation back
-within the upper limit. Actual threshold crossings occur between samples. When a gap obscures the end, the event list gives a minimum duration labelled **at least**. These are measurements of the temperature inside the box, not of the medicines themselves. The system
+within the upper limit. Actual threshold crossings occur between samples. When a gap obscures the end, the event list
+gives a minimum duration labelled **at least**. These are measurements of the temperature inside the box, not of the
+medicines themselves. The system
 retains the records and does not automatically determine whether medicines remain suitable for use.

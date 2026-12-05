@@ -9,3 +9,7 @@ __pycache__/
 build/
 dist/
 .env
+
+/device/temperature_readings.db
+/device/temperature_readings.db-*
+/device/temperature_readings-*.backup.db
