@@ -102,8 +102,6 @@ reuses the selected profile for identical settings. With MQTT enabled for this b
 backend publishes the selection. The Pi uses the new limits for inside readings and local
 alarms once it has validated and saved them. See the [configuration contract](../docs/api/threshold-configuration.md).
 
-See the [consistency review](../docs/reviews/project-consistency-review.md) for reproducible examples.
-
 ## How to run
 
 Complete the [backend setup](../README.md#backend-development) and [database setup](../database/README.md),

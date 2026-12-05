@@ -147,10 +147,6 @@ and profile. Then follow the [backend guide](backend/tempsafe/README.md) to star
 
 ## Project documentation
 
-See the [consistency review](docs/reviews/project-consistency-review.md) for the
-checks and implementation gaps recorded on 8 November. Assessment
-documents retain dated content.
-
 | Topic                          | Documents                                                                                                                                                                                                                                                                                               |
 |--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Scope and requirements         | [Project scope](docs/project-scope.md) · [Requirements](docs/requirements/functional-requirements.md) · [Priorities](docs/requirements/moscow-prioritisation.md)                                                                                                                                        |
@@ -158,7 +154,7 @@ documents retain dated content.
 | Interface and accessibility    | [UI design](docs/design/ui/ui-design.md) · [Core scenario mock-ups](docs/design/ui/core-scenario-mockups.md) · [Accessibility criteria](docs/design/accessibility/accessibility-criteria.md)                                                                                                            |
 | Hardware                       | [Parts list](docs/hardware/hardware-parts-list.md) · [Wiring and Fritzing diagram](docs/hardware/prototype-wiring.md)                                                                                                                                                                                   |
 | Research                       | [Sensor research](docs/research/sensor-research.md) · [Database research](docs/research/database-research.md) · [All research](docs/research/)                                                                                                                                                          |
-| Testing                        | [System test plan](docs/testing/plans/initial-test-plan.md) · [Browser test results](docs/testing/plans/browser-test-plan.md) · [Sensor test](docs/testing/hardware/scd41-basic-readings.md) · [LED test](docs/testing/hardware/led-patterns.md) · [Buzzer test](docs/testing/hardware/buzzer-alert.md) |
+| Testing                        | [System test plan](docs/testing/plans/initial-test-plan.md) · [Accessibility recheck](docs/testing/accessibility/accessibility-recheck-2026-12-05.md) · [Sensor test](docs/testing/hardware/scd41-basic-readings.md) · [LED test](docs/testing/hardware/led-patterns.md) · [Buzzer test](docs/testing/hardware/buzzer-alert.md) |
 | Assessment and project records | [G-CA3 report](docs/tempsafe-iot-gca3.docx) · [Presentation materials](docs/presentation/) · [AI chat log](docs/AI_Chat_Log.md)                                                                                                                                                         |
 
 ## Licence
