@@ -3,7 +3,7 @@
 The figures below preserve the original UI design. The current dashboard brings the inside
 temperature, its measurement time and the last-hour graph together. The daily alert count opens
 Alerts, and History offers a graph or table for one of the last seven days.
-See the [current wording](ui-wording.md) and [comparison with Alpha](../../presentation/changes-since-alpha.md).
+See the [current wording](ui-wording.md) and [comparison with Alpha](../../changes-since-alpha.md).
 
 ## Web application
 

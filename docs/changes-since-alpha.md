@@ -40,13 +40,13 @@ temperature display **5 out of 5** for clarity. Both rated the ease of spotting 
 Once in **History**, they found the event and understood its duration and peak temperature. The difficulty came one step
 earlier. A green screen gave them little reason to look in History. Neither participant opened **Details** without
 prompting. When the facilitator asked them to look, both said that some of the information repeated what they had
-already seen. [Usability test results, 5 November](../testing/usability/core-scenario-usability-results.md)
+already seen. [Usability test results, 5 November](testing/usability/core-scenario-usability-results.md)
 
 On 18 November, a participant using an iPhone saw **two alerts for the day and an empty graph for the last hour**. He
 tried to open the two alerts from the count. With no link there, he had to search through the menu. The 22 November
 report framed the task as *“Did I miss an alert?”* In the version tested that day, the graph sat between the count and
 the link. The current dashboard puts the count and **View alerts** together at the top of the
-page. [iPhone test, 18 November](../testing/web/sprint-9-frontend-test-2026-11-18.md) · [Mobile report on returning after time away, 22 November](../testing/web/mobile-web-usability-test-report-2026-11-22.md#dashboard-alerts-after-time-away)
+page. [iPhone test, 18 November](testing/web/sprint-9-frontend-test-2026-11-18.md) · [Mobile report on returning after time away, 22 November](testing/web/mobile-web-usability-test-report-2026-11-22.md#dashboard-alerts-after-time-away)
 
 ### What users see at a glance
 
@@ -61,7 +61,7 @@ measured, and **Box TS-01** identifies the box. On the phone shown, the pale gre
 the screen. Directly below the temperature, **Last measured 20:29 · 16 s ago** gives both the clock time and the age of
 the reading. This matters if the box loses contact. In the version tested on 22 November, the first card still showed
 **21.9 °C** when the box was **Offline**, but the measurement time appeared only on the fourth
-card. [Observation on measurement time, 22 November](../testing/web/mobile-web-usability-test-report-2026-11-22.md#dashboard-account-and-box-identification)
+card. [Observation on measurement time, 22 November](testing/web/mobile-web-usability-test-report-2026-11-22.md#dashboard-account-and-box-identification)
 
 **Were there any temperature alerts today?** The screenshot shows **0 temperature alerts today** above the reading. The
 count covers the day so far. If the box overheated in the morning and recovered by the evening, the green **Normal**
@@ -87,7 +87,7 @@ temperatures actually recorded that day, **Minimum 20.7 °C** and **Maximum 21.9
 own label and unit. In the 18 November test, a participant saw a negative minimum and a positive maximum on one line and
 read the dash between them as another minus sign. The two values can now be read independently. An extreme recorded
 during an alert appears in
-red. [Daily range on a phone, 18 November](../testing/web/sprint-9-frontend-test-2026-11-18.md)
+red. [Daily range on a phone, 18 November](testing/web/sprint-9-frontend-test-2026-11-18.md)
 
 **What is happening outside the box?** The outside sensor is a new feature since Alpha. It helps users understand the
 conditions around the box. In a heating experiment on 20 November, the air outside the prototype reached 23 °C about two
@@ -96,7 +96,7 @@ and a half minutes before the inside did. That timing came from a single experim
 dashboard uses a compact, expandable **Outside sensor** row. A green dot and **Reporting** mean that fresh readings are
 arriving. Expanding the row reveals the latest value and measurement time. If readings stop or the sensor reports a
 fault, the status is visible even with the row
-collapsed. [Prototype heating experiment](../testing/hardware/external-temperature-experiment.md) · [Mobile review of the outside sensor](../testing/web/mobile-web-usability-test-report-2026-11-22.md#when-the-outside-sensor-calls-for-action)
+collapsed. [Prototype heating experiment](testing/hardware/external-temperature-experiment.md) · [Mobile review of the outside sensor](testing/web/mobile-web-usability-test-report-2026-11-22.md#when-the-outside-sensor-calls-for-action)
 
 When a fresh outside reading reaches the warning threshold, **Outside sensor** shows **Warm outside** in amber.
 A notice below the inside reading asks the user to check where the box is kept. If readings from both sensors confirm
@@ -110,14 +110,14 @@ excursions inside the box. These two mobile examples use test readings.
 The hourly graph follows the limits recorded with each measurement. In this example the warning threshold rises
 from **19 to 22 °C** and the maximum rises from **24 to 25 °C**. The dashed lines change at the first reading with
 the new limits. The grey interval has no readings to establish the limits in use.
-[Hourly graph with two recorded profiles](../assets/presentation/changes-since-alpha/dashboard-recorded-hour-limits.png)
+[Hourly graph with two recorded profiles](assets/presentation/changes-since-alpha/dashboard-recorded-hour-limits.png)
 
 **Where can I find more detail?** Alpha had a single **History** button beneath the card. In a later test, a participant
 found it hard to tell where links labelled **Graph** and **History** would lead. Two buttons now name their
 destinations. **Day graph** opens today’s graph, useful for finding a morning rise that has fallen outside the last
 hour. **All readings** opens today’s table so the user can look up a particular measurement and its time. The current
 temperature is already visible before the user scrolls to either
-button. [Dashboard shortcut observations](../testing/web/sprint-9-frontend-test-2026-11-18.md) · [Day graph review, 22 November](../testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
+button. [Dashboard shortcut observations](testing/web/sprint-9-frontend-test-2026-11-18.md) · [Day graph review, 22 November](testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
 
 ## 3. History across the last seven days
 
@@ -141,7 +141,7 @@ days without readings. Users can choose a date from the list or move one day at 
 the ease of identifying its date and time 2 and 3 out of 5. A later version caused a different difficulty. Opening **Day
 graph** could restore a previously selected **1 hour** period, and the period and view controls took up more than half
 the phone screen. The dashboard now provides the hourly overview, while History keeps the chosen date visible above the
-data. [Usability results, 5 November](../testing/usability/core-scenario-usability-results.md#date-in-history) · [Mobile review, 22 November](../testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
+data. [Usability results, 5 November](testing/usability/core-scenario-usability-results.md#date-in-history) · [Mobile review, 22 November](testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
 
 ### Reading the graph and spotting gaps
 
@@ -149,7 +149,7 @@ Alpha plotted readings in sequence with equal spacing between them. It already b
 missing value or a known gap longer than 90 seconds. A gap of several minutes between consecutive records, however,
 occupied the same width as one lasting several hours. The current daily graph plots time on the horizontal axis, making
 it possible to see **when a gap began and how much of the day it
-covered**. [Alpha history graph test report](../testing/web/sprint-7-history-graph-test-report.md)
+covered**. [Alpha history graph test report](testing/web/sprint-7-history-graph-test-report.md)
 
 The graph for 28 November below shows three distinct events. Pale red marks an **Alert**, where readings were outside
 the permitted limits. Grey marks **No data**, a period when no records arrived. Pale purple marks a **Sensor fault**
@@ -174,7 +174,7 @@ horizontally moved the scale and labels out of view. Reading an individual value
 waiting. The participant demonstrated a familiar share price chart where the whole day stayed visible while a finger
 selected the time. On the current graph for 28 November, the morning dip below zero, the afternoon overheating and the
 selected evening reading all fit on the same
-screen. [Mobile test observations T2-04 and T2-05](../testing/web/sprint-9-frontend-test-2026-11-18.md)
+screen. [Mobile test observations T2-04 and T2-05](testing/web/sprint-9-frontend-test-2026-11-18.md)
 
 ### Using Readings and Download CSV
 
@@ -187,7 +187,7 @@ was **Normal**. The adjacent rows show whether that value was recorded once or p
 temperature and status. After an overheating episode, a user can open the file in Excel, select the readings before and
 after the peak and attach them to a shift report. Exporting two days separately also makes it possible to check whether
 a rise recurred at the same time on both days without copying values from the graph by
-hand. [Export placement in the mobile report](../testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
+hand. [Export placement in the mobile report](testing/web/mobile-web-usability-test-report-2026-11-22.md#history-for-a-selected-day)
 
 ### When the limits change during the day
 
@@ -244,7 +244,7 @@ duration, but had to look up its start and end times in the readings table. On 2
 related problem. Technical faults were easy to find in their own list, while finding a temperature alert meant searching
 through the full sequence of states. Users can now see when the box went outside its limits, when it recovered and when
 the sensor stopped providing readings, all for the same
-date. [Event times review, 18 November](../testing/web/sprint-9-frontend-test-2026-11-18.md) · [Finding a temperature alert, 22 November](../testing/web/mobile-web-usability-test-report-2026-11-22.md#finding-a-temperature-alert)
+date. [Event times review, 18 November](testing/web/sprint-9-frontend-test-2026-11-18.md) · [Finding a temperature alert, 22 November](testing/web/mobile-web-usability-test-report-2026-11-22.md#finding-a-temperature-alert)
 
 ## 5. Settings for notifications and temperature limits
 
@@ -262,7 +262,7 @@ browser, TempSafe can send a message when the temperature inside the box enters 
 TempSafe tab closed. Someone who has put their phone down can still receive an alert about an excursion. In the 29
 November check using a test push service, another reading in the same state produced no additional notification, and
 switching notifications off removed the
-subscription. [Web Push test report](../testing/web/web-push-frontend-test-2026-11-29.md)
+subscription. [Web Push test report](testing/web/web-push-frontend-test-2026-11-29.md)
 
 **Temperature limits.** A short explanation below each field tells users what happens at that value. The profile shown
 in the screenshot has the following limits.
@@ -277,7 +277,7 @@ in the screenshot has the following limits.
 minimum and maximum. Exactly **25 °C** is still **Warning**. At **25.1 °C**, the temperature triggers an **Alert**, as
 the 28 November events show. The 18 November report highlighted this boundary. Colour helps users match each field to
 its line on the graph, and the wording explains the rule independently of
-colour. [Threshold design suggestion T1-07](../testing/web/sprint-9-frontend-test-2026-11-18.md)
+colour. [Threshold design suggestion T1-07](testing/web/sprint-9-frontend-test-2026-11-18.md)
 
 ### Reviewing a change before saving
 

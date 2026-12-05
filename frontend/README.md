@@ -2,7 +2,7 @@
 
 FastAPI renders the TempSafe pages with Jinja2. The browser loads CSS and JavaScript directly.
 The latest layout changes are recorded in
-the [comparison with Alpha](../docs/presentation/changes-since-alpha.md).
+the [comparison with Alpha](../docs/changes-since-alpha.md).
 The [UI mock-ups](../docs/design/ui/ui-design.md) describe the wider target design.
 The [Figma layouts](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down)
 show the design prototype. FastAPI serves
