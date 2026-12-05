@@ -5,8 +5,6 @@ Raspberry Pi, an SCD41 inside sensor, an AM2302 outside sensor for comparison, l
 and a web interface for viewing readings and temperature history.
 The prototype is for bench testing without real medicines; it does not determine whether medicines are suitable for use.
 
-[TempSafe source repository](https://github.com/nikitsya/TempSafe)
-
 ## Team
 
 **Class group:** SD3a-G2
