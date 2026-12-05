@@ -24,12 +24,12 @@ The sensor pins below are numbered left to right when looking at the front of
 the bare sensor with its pins pointing down. Raspberry Pi pin numbers are
 physical header positions, not BCM GPIO numbers.
 
-| AM2302 pin | Function | Raspberry Pi connection shown in Fritzing |
-|------------|----------|-------------------------------------------|
-| 1 | VCC | 3.3 V, physical pin 17, via breadboard row 35 |
-| 2 | DATA | GPIO4, physical pin 7, via breadboard row 36 |
-| 3 | Not connected | Leave unconnected |
-| 4 | GND | Ground, physical pin 20 |
+| AM2302 pin | Function      | Raspberry Pi connection shown in Fritzing     |
+|------------|---------------|-----------------------------------------------|
+| 1          | VCC           | 3.3 V, physical pin 17, via breadboard row 35 |
+| 2          | DATA          | GPIO4, physical pin 7, via breadboard row 36  |
+| 3          | Not connected | Leave unconnected                             |
+| 4          | GND           | Ground, physical pin 20                       |
 
 The 10 kΩ pull-up resistor connects breadboard rows 35 and 36, between VCC and
 DATA. These pin numbers describe the Fritzing diagram; confirm that the physical

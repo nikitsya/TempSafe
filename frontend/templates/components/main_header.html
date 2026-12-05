@@ -1,7 +1,8 @@
 <header class="site-header">
     <div class="header-top">
         <div class="account">
-            <span class="brand"><img alt="" height="34" src="{{ url_for('static', path='css/tempsafe-logo.png').path }}" width="34">TempSafe</span>
+            <span class="brand"><img alt="" height="34" src="{{ url_for('static', path='css/tempsafe-logo.png').path }}"
+                                     width="34">TempSafe</span>
             {% if active_tab %}<span class="account-name" data-account-name></span>{% endif %}
         </div>
         {% if active_tab %}

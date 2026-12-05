@@ -6,20 +6,20 @@ from the FastAPI backend.
 
 ## Files
 
-| File                      | Purpose                                                                                                                        | Run directly?                    |
-|---------------------------|--------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
-| `temperature_readings.py` | Reads temperature, controls the LED and buzzer, and saves readings or sensor read errors to SQLite through SQLAlchemy.         | Yes                              |
-| `external_temperature_readings.py` | Reads the outside AM2302 and saves readings or sensor errors to the same SQLite queue. | Yes |
-| `database.py`             | Configures the SQLite connection and SQLAlchemy sessions.                                                                      | No; imported by the other files. |
-| `models.py`               | Defines the readings and device configuration tables.                                                                         | No; imported by other files. |
-| `configuration.py`        | Validates and stores the active temperature profile.                                                                          | No; imported by other files. |
-| `observation_clock.py`    | Checks clock synchronisation before recording an observation time.                                                             | No; imported by the sensor scripts. |
-| `device_check.py`         | Inspects the queue and saved configuration; can back up and upgrade an existing queue.                                         | Yes |
-| `start-tempsafe.sh`       | Starts the device processes together using the Pi virtual environment.                                                          | Yes |
-| `start_tempsafe.py`       | Starts and stops both loggers and the MQTT publisher.                                                                         | Used by `start-tempsafe.sh`. |
-| `scd41_basic_readings.py` | Original standalone sensor test: prints temperature and writes timestamped readings to CSV, approximately every five seconds.  | Yes                              |
-| `led_test.py`             | Standalone LED pattern test; does not read temperature or use a database.                                                      | Yes                              |
-| `mqtt_publisher.py`       | Sends pending readings from the local SQLite queue to the backend through MQTT over TLS and waits for server acknowledgements. | Yes                              |
+| File                               | Purpose                                                                                                                        | Run directly?                       |
+|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
+| `temperature_readings.py`          | Reads temperature, controls the LED and buzzer, and saves readings or sensor read errors to SQLite through SQLAlchemy.         | Yes                                 |
+| `external_temperature_readings.py` | Reads the outside AM2302 and saves readings or sensor errors to the same SQLite queue.                                         | Yes                                 |
+| `database.py`                      | Configures the SQLite connection and SQLAlchemy sessions.                                                                      | No; imported by the other files.    |
+| `models.py`                        | Defines the readings and device configuration tables.                                                                          | No; imported by other files.        |
+| `configuration.py`                 | Validates and stores the active temperature profile.                                                                           | No; imported by other files.        |
+| `observation_clock.py`             | Checks clock synchronisation before recording an observation time.                                                             | No; imported by the sensor scripts. |
+| `device_check.py`                  | Inspects the queue and saved configuration; can back up and upgrade an existing queue.                                         | Yes                                 |
+| `start-tempsafe.sh`                | Starts the device processes together using the Pi virtual environment.                                                         | Yes                                 |
+| `start_tempsafe.py`                | Starts and stops both loggers and the MQTT publisher.                                                                          | Used by `start-tempsafe.sh`.        |
+| `scd41_basic_readings.py`          | Original standalone sensor test: prints temperature and writes timestamped readings to CSV, approximately every five seconds.  | Yes                                 |
+| `led_test.py`                      | Standalone LED pattern test; does not read temperature or use a database.                                                      | Yes                                 |
+| `mqtt_publisher.py`                | Sends pending readings from the local SQLite queue to the backend through MQTT over TLS and waits for server acknowledgements. | Yes                                 |
 
 Keep the production files `temperature_readings.py`, `external_temperature_readings.py`,
 `mqtt_publisher.py`, `database.py`, `models.py`, `configuration.py`,
