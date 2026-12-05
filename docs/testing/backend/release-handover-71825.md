@@ -2,7 +2,9 @@
 
 On 3 December 2026, the full backend suite passed on commit [
 `fa8665cfd4200f2e10c197a5984b8c775bee00da`](https://github.com/nikitsya/TempSafe/commit/fa8665cfd4200f2e10c197a5984b8c775bee00da).
-Schema preservation, access control and recovery from an Alert passed locally. Receipt on a physical phone remains open.
+Schema preservation, access control and recovery from an Alert passed locally. On 5 December, the tester confirmed
+receipt of three temperature notifications with TempSafe closed on an
+iPhone. [Physical iPhone test](../web/iphone-web-push-2026-12-05.md)
 
 ## Environment and test result
 
@@ -81,8 +83,8 @@ after deployment and zero registered push subscriptions at the time of verificat
 
 ## Remaining handover checks
 
-- On a supported phone, sign in as the assigned user, enable notifications and close the tab. Trigger a fresh Alert on
-  the test box and record the sample ID, observation time and actual receipt time.
+- Time a fresh Alert from device ingestion through the hosted delivery queue to the phone. Record the sample ID,
+  observation time and actual receipt time.
   The [delivery guide](../../operations/web-push.md#delivery-checks) sets a 60-second target.
 - Return the test box to Normal and match the phone notification to the same episode in the hosted history.
 - Link this report from Scrumwise item #71825 when it is available to the team.

@@ -54,6 +54,9 @@ box sends every 30 s) all three pushes were sent.
 
 ## Still to check on tempsafe.app
 
+On 5 December, the tester confirmed three notifications on a physical iPhone with the TempSafe Home Screen web app
+closed. [iPhone test results and screenshots](iphone-web-push-2026-12-05.md)
+
 This is the website in a browser, not an app. The check needs the VAPID keys on the server and HTTPS, so it is done
 after deployment. As Nikita asked, it is done with a phone browser, because that is where a closed-tab notification
 matters most. A computer browser works the same way.
