@@ -9,7 +9,7 @@ The current prototype is tested on a bench without medicines; ambulance use is a
 The project focuses on reducing unnecessary manual temperature checks by providing automatic monitoring, local LED
 feedback, optional browser notifications and a record of temperature observations. Estimated excursion
 summaries (FR-13) are Must Have; audible buzzer feedback remains Should Have.
-The [8 November priority review](requirements/moscow-prioritisation.md) records the earlier baseline.
+The [MoSCoW matrix](requirements/moscow-prioritisation.md) records the agreed feature priorities and their rationale.
 
 ## Application platform
 

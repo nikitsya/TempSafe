@@ -14,7 +14,7 @@ commit `cf81538` deployed dual-sensor ingestion after migration 007. Authenticat
 sensor-filtered API queries, a diagnostic TLS/QoS 1 subscription and the backend's
 broker connection were verified. No synthetic readings were added to production;
 physical Pi adoption and a fresh reading/storage-acknowledgement trace remain pending. See the
-[deployment record](deployment.md#current-deployment--verified-21-november-2026).
+[dual-sensor deployment record](deployment.md#dual-sensor-deployment-on-21-november-2026).
 
 On 3 November 2026, the operator reported successful authenticated message delivery and verified that anonymous
 connections were rejected. Broker topic permissions were also checked: the device account could not publish to the
@@ -194,8 +194,9 @@ MQTT_BOX_ID=TS-01
 MQTT_CLIENT_ID=tempsafe-ingest-TS-01
 ```
 
-Use the existing project's `.env` for MySQL credentials. Configure the existing FastAPI systemd service to read both
-files as shown below.
+Keep the hosted FastAPI service's restricted MySQL credentials in
+`/etc/tempsafe/runtime-database.env` as described in the [database connection guide](database-connections.md).
+The MQTT override below adds the broker settings.
 Never commit either real environment file, password files or certificate private keys.
 
 The systemd override below sets `MQTT_ENABLED=true`. Keep that switch in the override

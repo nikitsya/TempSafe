@@ -21,7 +21,7 @@ See the [wiring record](prototype-wiring.md) for the current connections.
 | Jumper wires                     | Connect the SCD-41, LED indicator, buzzer and breadboard to the Raspberry Pi. Male/Male and Female/Male wires are useful for prototyping.                                                                                  | Lecturer parts list / The Pi Hut                                      | Approx. €4–8   |
 | microSD card                     | Stores Raspberry Pi OS, project software and local log data.                                                                                                                                                               | Any compatible microSD card, e.g. 32 GB                               | Existing / TBD |
 | Raspberry Pi power supply        | Mains power for the bench prototype; the Pi communicates over Wi-Fi and does not need a direct connection to the laptop.                                                                                                   | Supply compatible with Raspberry Pi 5                                 | Existing / TBD |
-| Plastic prototype box            | One simple plastic storage box for temperature monitoring and local feedback. No real controlled drugs will be used.                                                                                                       | To be purchased; final size to be confirmed                           | TBD            |
+| Plastic prototype box            | One simple plastic storage box for temperature monitoring and local feedback. No real controlled drugs will be used.                                                                                                       | [Prototype used in the bench experiment](../testing/hardware/external-temperature-experiment.md)                           | TBD            |
 
 The tested buzzer circuit also uses two 220 Ω resistors in series. See the
 [buzzer test](../testing/hardware/buzzer-alert.md) for the recorded connections and limitations.
@@ -36,8 +36,9 @@ The tested buzzer circuit also uses two 220 Ω resistors in series. See the
 | Sensor read error   | Two short flashes, then the loop pause | Repetition disabled                    | Explicit sensor error; temperature unknown |
 
 These are demonstration thresholds. An unlit LED does not prove acceptable temperature or working power.
-Manual buzzer silencing is still outstanding. Phone notifications remain planned and require connectivity
-and permission; they are separate from the local hardware feedback.
+The buzzer has no manual silence control. The LED and buzzer work locally. Phone notifications use
+Web Push and require connectivity, permission and a registered browser. See the
+[notification guide](../operations/web-push.md).
 
 ## Behaviour and scope
 

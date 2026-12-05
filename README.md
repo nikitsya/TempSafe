@@ -38,7 +38,8 @@ The Scrum Master role rotates among team members. Sprint planning is maintained 
   The device keeps unacknowledged readings in SQLite for retry. See
   the [MQTT guide](docs/operations/mqtt.md).
 - **Hardware:** Raspberry Pi 5 reads the SCD-41, controls the single-colour LED and passive buzzer, and saves
-  readings and sensor errors to local SQLite. Integration tests are recorded; manual buzzer silencing remains planned.
+  readings and sensor errors to local SQLite. The AM2302 logs outside temperature for comparison.
+  The buzzer has no manual silence control.
 - **Frontend:** the dashboard refreshes every five seconds. History shows inside readings for
   today and the previous six Irish calendar days, with a graph, table and CSV download.
   Alerts lists temperature excursions, sensor faults and gaps for the selected day.
@@ -46,6 +47,7 @@ The Scrum Master role rotates among team members. Sprint planning is maintained 
   transitions for assigned users. Users can enable notifications in Settings. On supported browsers,
   the service worker can show them after the tab closes. See the
   [browser integration guide](docs/operations/web-push.md#browser-integration).
+- **Review of flagged readings:** the schema includes a review table. Recording a user's review (FR-12) has no API or web control.
 - **UI example:** four editable Figma screens with synthetic readings for
   TS-01. [Mobile example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down) · [Desktop example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-50&scaling=scale-down).
 
@@ -155,7 +157,7 @@ and profile. Then follow the [backend guide](backend/tempsafe/README.md) to star
 | Hardware                       | [Parts list](docs/hardware/hardware-parts-list.md) · [Wiring and Fritzing diagram](docs/hardware/prototype-wiring.md)                                                                                                                                                                                   |
 | Research                       | [Sensor research](docs/research/sensor-research.md) · [Database research](docs/research/database-research.md) · [All research](docs/research/)                                                                                                                                                          |
 | Testing                        | [System test plan](docs/testing/plans/initial-test-plan.md) · [Accessibility recheck](docs/testing/accessibility/accessibility-recheck-2026-12-05.md) · [Sensor test](docs/testing/hardware/scd41-basic-readings.md) · [LED test](docs/testing/hardware/led-patterns.md) · [Buzzer test](docs/testing/hardware/buzzer-alert.md) |
-| Assessment and project records | [G-CA3 report](docs/tempsafe-iot-gca3.docx) · [Presentation materials](docs/presentation/) · [AI chat log](docs/AI_Chat_Log.md)                                                                                                                                                         |
+| Assessment and project records | [G-CA3 report](docs/tempsafe-iot-gca3.docx) · [G-CA3 presentation](docs/SD3a_G-CA3_TempSafe_Presentation.pptx) · [AI chat log](docs/AI_Chat_Log.md)                                                                                                                                                         |
 
 ## Licence
 

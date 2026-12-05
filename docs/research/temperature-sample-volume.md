@@ -45,10 +45,9 @@ per-sensor count by the number of active loggers across those boxes.
 | The Pi is switched off or a local write fails | There is no saved record for that attempt or interval. A gap can therefore reduce the actual count below the estimate.                                                                        |
 
 SQLite must have capacity for **at least 24 hours of offline sampling**. The project has no agreed one-month retention
-period for MySQL readings. The database design leaves the retention period for the team to agree and proposes deleting
-expired records only after a successful backup. The hourly summary in the Figma prototype groups readings for display
+period for MySQL readings. The documented backup and restore procedure is manual. The hourly summary in the Figma prototype groups readings for display
 and does not change how the backend stores
-them. [Offline buffering requirement](../requirements/functional-requirements.md) · [MQTT publisher](../../device/mqtt_publisher.py) · [Server storage and retries](../../backend/tempsafe/monitoring/readings.py) · [Retention proposal](database-research.md) · [Dashboard example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down)
+them. [Offline buffering requirement](../requirements/functional-requirements.md) · [MQTT publisher](../../device/mqtt_publisher.py) · [Server storage and retries](../../backend/tempsafe/monitoring/readings.py) · [Database recovery procedure](../operations/database-recovery.md) · [Dashboard example](https://www.figma.com/proto/oBjRRHndbwEUHqdxDQrrIj/TempSafe-layouts?page-id=0%3A1&node-id=0-2&scaling=scale-down)
 
 ## Estimating disk space
 

@@ -96,7 +96,7 @@ Other current limitations:
 Settings marks the minimum and maximum with red dashes and the warning threshold with amber
 dots. Text beside each field explains when the threshold applies. Settings reads
 `GET /api/boxes/TS-01/configuration` and saves with `PUT` after the browser
-checks the numbers (-40 to 80°C, two decimals, Too cold < Warning < Too hot) and the user
+checks the numbers (−40 to 80°C, up to two decimal places, Minimum < Warning from < Maximum) and the user
 confirms the change. The page sends a fixed `source_note` ("Set on the TEMPSAFE website"). The backend
 reuses the selected profile for identical settings. With MQTT enabled for this box, the
 backend publishes the selection. The Pi uses the new limits for inside readings and local
@@ -122,12 +122,14 @@ and a signed-in user's access each need a separate check.
 
 ## Alert notifications
 
-Every signed-in page checks the latest 100 readings every 15 seconds and announces two moments
-once each: an alert starts ("Too hot — 26.4°C · 4 min", kept up to date while it lasts) and it
-ends ("Back in range — 22.8°C"). The server classifies each inside reading using its recorded profile. They appear as a
-pop-up on the website and, if the **Notifications** switch in Settings is on,
-as a browser notification; clicking it opens Alerts.
-On a first visit only an alert that is still on is announced. The state is stored in the browser.
+Every signed-in page checks up to 100 recent inside readings and the device status every 15 seconds.
+An **Alert** pop-up shows the temperature and duration, for example *26.4°C · 4 min*.
+It updates while the alert lasts. **Back in range** announces recovery. The page also reports
+**Sensor fault**, **Offline** and **Back online**. It remembers the last alert in browser storage
+so that a first visit skips temperature alerts that have already ended.
+
+With notifications enabled, selecting a notification created by the page opens Alerts.
+When Web Push is active, the page suppresses its own browser notification for the start of an Alert.
 
 ### Web Push (tab closed)
 

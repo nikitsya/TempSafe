@@ -17,14 +17,13 @@ table. See the [volume estimates](temperature-sample-volume.md) for both configu
 
 | Component              | Proposed technology              | Language or format       | Role in TempSafe                                                    |
 |------------------------|----------------------------------|--------------------------|---------------------------------------------------------------------|
-| Device application     | Raspberry Pi application         | Python                   | Read one internal temperature sensor; timestamp and queue samples   |
+| Device application     | Raspberry Pi application         | Python                   | Timestamp and queue inside and outside temperature samples   |
 | Device's local storage | SQLite                           | SQL through Python       | Keep an offline upload queue on the device                          |
 | Network messages       | MQTT over TLS                    | JSON payloads            | Publish observations through the broker to the FastMQTT subscriber  |
 | Backend                | FastAPI                          | Python                   | Authenticate devices and users, validate messages and retrieve data |
 | Database connector     | SQLAlchemy with aiomysql         | Python                   | Execute parameterised MySQL queries asynchronously                  |
 | Central database       | MySQL with InnoDB                | SQL                      | Store boxes, access permissions and historical observations         |
 | User interface         | Web application                  | HTML, CSS and JavaScript | Display temperature, freshness, history and warnings                |
-| Scheduled processing   | cron running application scripts | cron syntax and Python   | Produce summaries, check stale devices and perform maintenance      |
 
 ## 2. Data requirements
 
@@ -63,7 +62,7 @@ The device needs at least 24 hours of local queue capacity (2,880 attempts per s
 | Offline device collection | Build a local queue                          | Build a local queue                                               | Do not assume web/mobile SDK caching covers a Python device process  | Do not assume client synchronisation replaces durable Python device buffering |
 | Operations                | Operate a server or use a managed host       | Self-host or use a managed deployment                             | Managed cloud service                                                | Managed cloud service                                                         |
 | Main trade-off here       | Schema and server maintenance                | More application responsibility for relationships                 | Provider-specific modelling, query and billing behaviour             | Awkward growing history and cross-entity reporting                            |
-| Decision                  | Proposed central database                    | Viable alternative                                                | Viable alternative for a Firebase-focused team                       | Possible current-state solution; not preferred for primary history            |
+| Decision                  | Selected central database                    | Viable alternative                                                | Viable alternative for a Firebase-focused team                       | Possible current-state solution; not preferred for primary history            |
 
 ## 5. Other options and why they are not selected
 
@@ -76,7 +75,7 @@ The device needs at least 24 hours of local queue capacity (2,880 attempts per s
 | Neo4j             | Yes, but poorly matched                          | The prototype asks for state and history, not multi-hop relationship traversal. A graph model adds learning and modelling work without solving a current requirement.                                                                                                      |
 | CSV or JSON files | Suitable for exports and fixtures                | Not chosen as the shared authoritative store: locking, atomic changes, integrity checks, access management and efficient searching would need substantial custom code.                                                                                                     |
 
-## 6. Proposed decision
+## 6. Database selection
 
 **Selected architecture: MySQL as the central database, SQLite as the device’s durable upload queue,
 and a Python/FastAPI backend.**
@@ -89,18 +88,17 @@ MySQL is retained for continuity with the team's existing proposal, not because 
 SQLite has a separate responsibility: preserve pending samples on the device when the network is unavailable. It is not
 a second competing central database. Proposed intervals are starting values for testing, not medical requirements.
 
-## 7. Proposed relational schema and queries
+## 7. Relational schema and example queries
 
-The initial core structure is maintained in [`database/schema.sql`](../../database/schema.sql).
+The schema is defined in [`database/schema.sql`](../../database/schema.sql).
 See the [database setup and schema review](../../database/README.md) for MySQL requirements,
-initialisation commands, integrity checks and application responsibilities. The executable schema
-is the source of truth; the queries below illustrate the planned backend integration.
+initialisation commands, integrity checks and application responsibilities. The SQL examples below select inside measurements. The [API contract](../api/api-contract.md#dashboard-api-contract)
+describes the queries exposed by the running application.
 
 `auth_subject` stores the case-sensitive local login identifier and `password_hash` its Argon2id hash.
 `user_sessions` stores hashed session tokens and expiry times. The current schema also includes
 `push_subscriptions`, `push_box_state` and `push_deliveries` for Web Push.
-The proposed maintenance tables remain future work. MQTT currently uses broker usernames and passwords
-over server-authenticated TLS, not device client certificates.
+The Pi authenticates to the MQTT broker with a username and password over server-authenticated TLS.
 
 ### Latest sample for an authorised user
 
@@ -116,7 +114,7 @@ SELECT s.sample_id,
        p.upper_c,
        p.is_demo,
        CASE
-           WHEN s.quality <> 'valid' THEN 'unknown'
+           WHEN s.quality <> 'valid' THEN 'Unknown'
            WHEN s.temperature_c <= p.lower_c OR s.temperature_c > p.upper_c THEN 'Alert'
            WHEN s.temperature_c >= p.warning_c THEN 'Warning'
            ELSE 'Normal' END AS recorded_band
@@ -124,7 +122,7 @@ FROM temperature_samples s
          JOIN threshold_profiles p ON p.profile_id = s.profile_id
          JOIN boxes b ON b.box_id = s.box_id
          JOIN box_access a ON a.box_id = s.box_id
-WHERE a.user_id = %s AND s.box_id = %s
+WHERE a.user_id = %s AND s.box_id = %s AND s.sensor_location = 'inside'
 ORDER BY s.sequence_no DESC
     LIMIT 1;
 ```
@@ -144,6 +142,7 @@ FROM temperature_samples s
          JOIN box_access a ON a.box_id = s.box_id
 WHERE a.user_id = %s
   AND s.box_id = %s
+  AND s.sensor_location = 'inside'
   AND s.clock_reliable = 1
   AND s.observed_at >= %s
   AND s.observed_at
@@ -166,6 +165,7 @@ FROM temperature_samples s
          LEFT JOIN sample_reviews r ON r.sample_id = s.sample_id
 WHERE a.user_id = %s
   AND s.box_id = %s
+  AND s.sensor_location = 'inside'
   AND s.quality = 'valid'
   AND (s.temperature_c
     <= p.lower_c
@@ -198,9 +198,9 @@ Scheduled backups and retention remain separate operational checks.
 - Dashboard: show current freshness, raw history, threshold bands and flagged observations; do not rely on cron for the
   local warning.
 
-Planned cron jobs rebuild optional summaries and create encrypted off-host backups.
-Prevent overlapping runs; delete expired records only after a successful backup. Agree schedules and retention periods
-before implementation and test restoration.
+The API calculates freshness when a reading or box status is requested. The frontend groups readings into excursions.
+The project documents a manual encrypted backup and restore. A recurring backup schedule and retention policy
+remain unverified.
 
 ### Security
 

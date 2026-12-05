@@ -172,9 +172,7 @@ The publisher:
 - Selects the oldest pending record where `uploaded = 0`.
 - Connects over TLS with certificate and server-name verification.
 - Subscribes to the box's `acks` and `configuration` topics before publishing to `tempsafe/boxes/TS-01/readings`.
-- Validates the latest configuration and commits it to SQLite. Sending the
-  [applied-profile confirmation](../docs/operations/mqtt.md#device-threshold-configuration-contract)
-  remains outstanding in this publisher.
+- Saves a valid configuration in SQLite, then publishes the saved profile ID with QoS 1.
 - Sets `uploaded = 1` only after a matching `stored` acknowledgement.
 - Retains unconfirmed records and retries with unchanged identifiers.
 - Waits for new readings when the queue is empty.
@@ -260,13 +258,13 @@ For an older queue, stop all device processes before using
 
 ## Current limitations
 
-- Sensor initialisation failures occur before the loop and are not recorded
-  by its error handler.
+- Sensor initialisation runs before the sampling loop. If I²C setup, SCD41 detection or
+  measurement start-up fails, the inside logger exits before it can queue a sensor error.
+  A failure after sampling starts follows the sensor-error handling described above.
 - If `timedatectl` cannot confirm synchronisation within two seconds, the
   loggers store a null observation time and `clock_reliable=0`.
 - The scripts target `TS-01`. Its initial demo profile ID must exist on the
   backend before the first samples are uploaded.
-- Later valid profiles can be received through MQTT.
 - MQTT publishing is implemented, but automatic startup after Raspberry Pi reboot is not yet configured.
 - Manual buzzer silencing is not implemented, so FR-15 is only partially
   implemented. Stopping the whole script is not a substitute for a silence control.

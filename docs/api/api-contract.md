@@ -258,15 +258,16 @@ Known box with no observations — latest endpoint returns `404 Not Found`:
   history page shows an error. The dashboard retains its last response when available, continues
   ageing it and shows a refresh-error banner; without a previous response it shows a loading error.
 
-### Profile limits and remaining integration
+### How the dashboard uses the latest reading
 
 The latest response includes `profile` from the sample's recorded profile, not the box's newest profile.
 The dashboard displays these limits; no separate profile request is needed.
-The seeded demo limits are 0/24/25°C; the unused legacy frontend fixture's 15°C lower limit is outdated.
+The seeded demo profile sets the minimum to 0°C, the warning threshold to 24°C and the maximum to 25°C.
 
 The dashboard maps the API response and distinguishes the two `404` cases using the error body.
-It currently derives age from the browser clock rather than consuming `freshness`. See the
-[frontend guide](../../frontend/README.md#history-behaviour-and-limitations) for remaining UI work.
+It uses the server's `freshness` and calculates the age of `observed_at` in the browser.
+If a refresh fails, the last reading continues to age and becomes stale after 90 seconds.
+Device contact is assessed separately. See the [dashboard guide](../../frontend/README.md#dashboard-behaviour).
 
 A silence or review
 acknowledgement action is not part of these read endpoints.
@@ -300,4 +301,4 @@ when it queues and sends notifications.
 
 The key and registration routes return `503` when Web Push is disabled. Registration
 returns `409` if another account owns the endpoint. See the [Web Push guide](../operations/web-push.md)
-for the subscription format, delivery checks and outstanding browser integration.
+for browser registration, subscription removal and delivery checks.

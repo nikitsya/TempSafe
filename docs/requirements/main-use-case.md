@@ -15,8 +15,8 @@ The Controlled Drug Box is fixed inside an ambulance parked outdoors on a hot da
 away from the ambulance and cannot immediately respond to a temperature notification. By the time she opens the
 application, the temperature has returned to Normal, but the completed excursion remains available for review.
 
-The values and times below are synthetic demonstration data for the Figma prototype and user testing. All displayed
-times refer to the same day and use local time.
+The scenario uses synthetic readings from the [original mock-ups](../design/ui/core-scenario-mockups.md).
+The steps below follow the current web application. All times refer to the same day in Ireland.
 
 This scenario illustrates the Must Have excursion summary (FR-13). Tapping a Web Push notification
 opens the Dashboard. **View alerts** opens the day's temperature excursions, including completed
@@ -38,19 +38,17 @@ At 14:00, the first recorded temperature above 25°C is 26.2°C, triggering a hi
 ## Main flow
 
 1. At 14:00, the system records 26.2°C and changes the temperature status to Alert. The single-colour LED is lit.
-2. Shannon's phone receives the notification: "TempSafe — High temperature alert. Controlled Drug Box: 26.2°C. Recorded
-   at 14:00."
+2. Shannon's phone shows **TS-01: Alert** with the message *26.2°C at 14:00. Open TempSafe to check the box.*
 3. Shannon continues treating the patient. The system continues recording readings above 25°C through 14:19:30,
    reaching a maximum of 28.1°C at 14:10.
-4. At 14:20, the system records 23.8°C, the first reading back below the upper limit. The excursion is marked Ended,
-   the current status becomes Normal, and the LED turns off. The event remains in history.
+4. At 14:20, the system records 23.8°C. The current status returns to Normal and the LED turns off.
+   The earlier Alert remains in the day's event list.
 5. At 14:25, Shannon opens the earlier notification. The application opens the Controlled Drug Box dashboard with
    current data.
-6. The dashboard displays 23.5°C, Normal, and "Latest reading: 14:25". A visible card says
-   "High-temperature event recorded" and provides a "View event" button.
-7. Shannon selects "View event". The details screen shows Ended, start time 14:00, end time 14:20,
-   "Estimated time above 25°C: 20 minutes", maximum temperature 28.1°C, and upper threshold 25°C.
-   A temperature graph includes the 25°C threshold line.
+6. The dashboard displays 23.5°C, **Normal**, the **Last measured** time and today's alert count.
+7. Shannon selects **View alerts**. The Alert row shows the **Peak** of 28.1°C, **How long** (20 minutes)
+   and **Time** (14:00–14:20). In **History**, the day graph shows the recorded limits and
+   the **Readings** view lists the measurements.
 8. Shannon uses these details to take further action in accordance with the service's medicine-handling procedures.
 
 ## Expected outcome
@@ -60,6 +58,5 @@ excursion occurred. She identifies the recorded event interval as 14:00–14:20,
 and its maximum temperature as 28.1°C. The completed event remains accessible even though the current status is Normal.
 
 The demonstration estimates duration from the first above-limit observation to the first subsequent observation back
-within the upper limit. Actual threshold-crossing times fall between samples, so the duration is explicitly labelled
-as estimated. These are measurements of the temperature inside the box, not of the medicines themselves. The system
+within the upper limit. Actual threshold crossings occur between samples. When a gap obscures the end, the event list gives a minimum duration labelled **at least**. These are measurements of the temperature inside the box, not of the medicines themselves. The system
 retains the records and does not automatically determine whether medicines remain suitable for use.

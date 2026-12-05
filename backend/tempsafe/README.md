@@ -47,10 +47,16 @@ python -m uvicorn tempsafe.main:app --reload
 
 Keep the server running while using the site. Stop it with **Ctrl+C**.
 
-## MQTT lifecycle
+## Application start-up and shutdown
 
-FastMQTT starts with FastAPI when `MQTT_ENABLED=true`. Leave it disabled for HTTP-only development.
-The configuration worker publishes the selected profile for `MQTT_BOX_ID` after a successful API
-commit, on connection and every 30 seconds. It stops before MQTT and the MySQL pool are closed.
-Configure broker credentials in the environment; see the [MQTT guide](../../docs/operations/mqtt.md).
-Use one Uvicorn worker and no production reload. The separate MQTT worker service is no longer used.
+[`main.py`](main.py) creates the FastAPI app, registers the API and page routes, and mounts the static assets.
+[`lifespan.py`](lifespan.py) manages the background tasks and connections.
+
+- With `MQTT_ENABLED=true`, FastMQTT receives sensor readings and applied-profile confirmations.
+  The configuration worker publishes the selected profile for `MQTT_BOX_ID` on connection, after a
+  successful settings update and every 30 seconds. See the [MQTT guide](../../docs/operations/mqtt.md).
+- With Web Push configured, a separate task delivers queued notifications. It also runs in HTTP-only
+  deployments with MQTT disabled. See the [Web Push guide](../../docs/operations/web-push.md).
+
+Run one Uvicorn worker on the hosted service. On shutdown the app stops the background tasks,
+disconnects MQTT if enabled and closes the MySQL connection pool.

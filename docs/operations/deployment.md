@@ -75,9 +75,19 @@ On EC2, Nginx listened on ports 80 and 443 and Mosquitto listened on 8883.
 Certbot successfully simulated renewal for both domains. The website renewal
 hook passed its configuration test and reloaded Nginx.
 
-## Current deployment — verified 21 November 2026
+## Release verification on 3 December 2026
 
-The server runs commit `cf815389eb916f02fca2b9485e1f2a7590fe3104` from
+The [release handover](../testing/backend/release-handover-71825.md#production-deployment)
+records the deployment of `f4cc7c1` on 3 December. Migrations 008 and 009 and the VAPID
+configuration were in place. The health endpoint, service worker and manifest responded over HTTPS.
+The [activity log](../AI_Chat_Log.md) also records the deployment of the redesigned monitoring screens
+at `8477337` that day. Its 4 December entry for `ad5278b` records preparation of a deployment script.
+The [5 December iPhone test](../testing/web/iphone-web-push-2026-12-05.md) records a later
+delivery check. To identify the revision running on EC2, run `git rev-parse HEAD` in the server checkout.
+
+## Dual-sensor deployment on 21 November 2026
+
+On 21 November the server moved to commit `cf815389eb916f02fca2b9485e1f2a7590fe3104` from
 [PR #33](https://github.com/nikitsya/TempSafe/pull/33), which adds dual-sensor
 ingestion and sensor-filtered API queries. It replaced `20b67cd` at approximately
 17:52 UTC. The checkout at `/home/ubuntu/Smart-Box` remains detached at the selected
@@ -114,9 +124,8 @@ Verification completed at 17:54 UTC confirmed:
 
 No synthetic measurements were published or added to production. Fresh physical
 Pi readings, their matching storage acknowledgements and outside response values
-still require a coordinated device check. The frontend owner must handle shared
-sequence gaps before permanent outside collection is enabled; see the
-[dual-sensor handover](dual-sensor-rollout.md#frontend-handover).
+were outside this check. The frontend uses per-sensor observation times to handle
+interleaved sequence numbers. See the [dual-sensor handover](dual-sensor-rollout.md#frontend-handover).
 
 The private backup directory is
 `/home/ubuntu/tempsafe-deploy-backups/20261121T174946Z-dual-sensor`.
@@ -253,8 +262,10 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## Configuration and persistence
 
-Database credentials are stored in the server's `.env` file. Keep that file, SSH private keys and
-access credentials out of Git. The backend service definition is stored at
+The server's `.env` supplies the MySQL container settings. FastAPI uses the restricted
+`tempsafe_runtime` account from `/etc/tempsafe/runtime-database.env`, as recorded in the
+[database recovery drill](database-recovery.md). Keep both files and SSH private keys out of Git.
+The backend service definition is stored at
 `/etc/systemd/system/tempsafe.service`, with the MQTT override at
 `/etc/systemd/system/tempsafe.service.d/mqtt.conf`. The service also reads
 `/etc/tempsafe/mqtt.env`; the override enables MQTT and selects one Uvicorn worker.
@@ -342,8 +353,8 @@ precedence, including an empty value. Rename the keys in private environment fil
 when updating an installation, preserving their values.
 
 New installations default to MySQL database and user `tempsafe`. Existing databases
-are not renamed by this code change. On the recorded EC2 installation, retain
-`MYSQL_DATABASE=temsafe`, `MYSQL_USER=temsafe` and the Compose project name
-`temsafe` to keep using the existing data and volume. Set these explicitly before
+are not renamed by this code change. On the recorded EC2 installation, Compose retains
+`MYSQL_DATABASE=temsafe`, `MYSQL_USER=temsafe` and the project name `temsafe`.
+FastAPI connects to that database as `tempsafe_runtime`. Set these explicitly before
 running Compose or starting the renamed backend. Changing a default does not
 migrate a database, rename a MySQL account or copy a Docker volume.

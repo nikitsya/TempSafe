@@ -2,12 +2,9 @@
 
 Author: Maryna Hordiienko (frontend and Web Push integration)
 
-[ui-design.md](ui-design.md) states that TempSafe uses Web Push with a service worker and explicit permission. The
-[subscription API and delivery worker](../../operations/web-push.md) (backend) and the browser part
-(`frontend/static/js/notifications.js`, `frontend/static/js/sw.js`, 29 November) are implemented. The browser asks for
-permission
-only after the user turns the **Notifications** switch on in Settings, never on first page load.
-Test: [web-push-frontend-test-2026-11-29.md](../../testing/web/web-push-frontend-test-2026-11-29.md).
+The browser requests permission when the user turns on **Notifications** in Settings.
+The page registers a service worker and saves the browser subscription through the
+[subscription API](../../operations/web-push.md#browser-integration).
 
 ## Flow
 
@@ -19,20 +16,22 @@ sequenceDiagram
     participant B as Browser push service
     participant S as TempSafe server
     U->>P: Turn on the Notifications switch in Settings
-    P->>P: Check Notification and PushManager support
-    alt Not supported (or iOS without home-screen install)
-        P-->>U: Banner: phone notifications unavailable
-    else Supported
+    alt Notification API unavailable or permission blocked
+        P-->>U: Disabled switch with an explanation
+    else Permission can be requested
         P->>U: Browser permission prompt
         alt Permission denied
-            P-->>U: Banner: permission blocked, monitoring on screen still works
+            P-->>U: Switch stays off and Settings explains blocked permission
         else Permission granted
-            P->>SW: Register service worker
-            P->>B: Subscribe with VAPID public key
-            B-->>P: Subscription endpoint and keys
-            P->>S: POST /api/push/subscriptions (signed-in session)
-            S-->>P: Subscription saved for the signed-in user
-            P-->>U: Phone alerts: On
+            alt Web Push available and server key configured
+                P->>SW: Register service worker
+                P->>B: Subscribe with VAPID public key
+                B-->>P: Subscription endpoint and keys
+                P->>S: POST /api/push/subscriptions (signed-in session)
+                S-->>P: Subscription saved for the signed-in user
+            else Web Push unavailable
+                P-->>U: Messages available while TempSafe is open
+            end
         end
     end
     Note over S,B: On a Warning or Alert transition the server sends a push to authorised subscriptions only
@@ -60,12 +59,11 @@ The Notifications switch is in Settings. The text under it explains each state.
 |--------------------------------------|-----------------------|-------------------------------------------|
 | Warning starts                       | Web Push notification | Amber Warning pop-up (from the push)      |
 | Alert starts                         | Web Push notification | Alert pop-up (page check every 15 s)      |
-| Back in range, Sensor fault, Offline | Not pushed            | Pop-up and browser notification as before |
+| Back in range, Sensor fault, Offline, Back online | No Web Push | Pop-up and optional browser notification |
 
-One event is shown once: the push notification tag is the `sample_id`, while a TempSafe tab is visible, the worker
-normally passes the event to the page.
-Safari is the exception and the worker displays each push. With Web Push on, the page suppresses its
-own browser notification for Alert.
+The worker uses the `sample_id` as the notification tag so repeated deliveries replace the same
+notification. It usually forwards a push to a visible page. On Safari it shows a system notification
+for every push. With Web Push active, the page suppresses its own browser notification for Alert.
 
 ## Sign out and shared browsers
 
@@ -80,11 +78,13 @@ the old subscription is not moved: the server answers 409 and the switch turns o
 - Delayed historical uploads do not trigger current warnings.
 - Temporary delivery failures are retried within the freshness window. The queue allows one job per sample and
   subscription.
-- Target: receipt within 60 seconds of an online Warning/Alert transition. This is measured on supported phones, not
-  guaranteed.
+- The delivery target is 60 seconds from an online Warning or Alert transition to receipt on the phone.
 - Notification text contains no account details and links to the signed-in dashboard.
 
 ## Browser checks
 
-Done locally in Chrome on Windows/Linux with the real backend (see the test report). Still to do on the deployed
-site: Chrome on Android, then Safari on iOS 16.4+ (home-screen web app).
+The [desktop Chrome test](../../testing/web/web-push-frontend-test-2026-11-29.md) used the real backend,
+a test subscription and a local push service. On 5 December a [physical iPhone](../../testing/web/iphone-web-push-2026-12-05.md)
+received all three notifications with the Home Screen app closed. That check used synthetic readings and
+called the hosted sender directly. Android delivery and timing from physical Pi ingestion through the
+automatic queue to the phone remain unverified.

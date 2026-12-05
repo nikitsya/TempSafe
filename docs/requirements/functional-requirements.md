@@ -50,7 +50,7 @@ medicine storage range.
 | Sampling interval | 30 seconds                                                                                                                                            |
 | Reading freshness | 90 seconds from observation time                                                                                                                      |
 | Phone channel     | Web Push with user permission and a supported browser. Check home-screen installation where required and the 60-second online receipt target.         |
-| Local buffer      | At least 24 hours (2,880 sample attempts at 30-second intervals)                                                                                      |
+| Local buffer      | At least 24 hours (2,880 attempts per sensor at 30-second intervals, or 5,760 for both sensors)                                                                                      |
 | Threshold profile | Immutable versioned lower/upper limits, early-warning threshold and source note; configured by the team, not hard-coded as a universal medicine range |
 
 ## 4. Use cases
@@ -97,7 +97,7 @@ No measurements means unknown. A connected device with failed reads is not shown
 
 1. Select a time interval and inspect temperature graph and table.
 2. Review out-of-range observations with their original profile.
-3. If implemented, view estimated excursion periods and record acknowledgement.
+3. View estimated excursion periods. Recording a user's review remains a separate Should Have requirement (FR-12).
 
 Empty and invalid intervals have explanatory states. Gaps are not drawn as proof of continuous safe conditions.
 

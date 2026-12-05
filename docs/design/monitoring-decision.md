@@ -22,4 +22,5 @@ FR-08 retains the requirement to flag a possible loss of device contact. The des
 (`received_at`) for the box. After the first record, more than 90 seconds without a new record triggers the warning.
 Receiving a new record, including a sensor error or a buffered sample, clears it. A buffered sample can therefore
 restore contact while the temperature is still stale. The backend exposes both states through the assigned box status
-endpoint. The current dashboard already checks observation freshness.
+endpoint. The dashboard uses observation time for **Last measured** and contact status for **Offline**.
+The offline notification uses the time since the last receipt.

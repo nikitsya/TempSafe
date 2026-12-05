@@ -20,8 +20,7 @@ Sulphate 10 mg/1 ml, Fentanyl 100 mcg/2 ml, Ketamine 200 mg/20 ml and Ketamine 5
 
 For the product information reviewed for this project, morphine and fentanyl have an upper storage limit of 25°C. The
 table below includes only the medications for which this temperature limit is relevant to the prototype. Because these
-medicines may be stored in the same controlled drug box, the prototype will use 25°C as its main upper temperature
-threshold.
+medicines may be stored in the same controlled drug box, the seeded demonstration profile uses 25°C as its upper threshold. Users can change the limits in Settings.
 
 | Medication                   | Storage Conditions                                           |
 |------------------------------|--------------------------------------------------------------|
@@ -47,8 +46,8 @@ The 24°C warning level is a project-defined early warning, not a clinical stora
 
 **Chosen option: Adafruit SCD-41 (already owned by the team).** This is primarily a CO₂ sensor with integrated
 temperature and humidity measurement and an I²C interface. The prototype uses its temperature readings only; humidity
-and CO₂ reporting are outside this release. DHT22, DS18B20 and BME280 are comparison alternatives, not installed
-sensors.
+and CO₂ reporting are outside this release. The prototype also uses an AM2302 (DHT22) to measure the air outside the box.
+Only inside readings drive the alarms. See the [two-sensor wiring](../hardware/prototype-wiring.md#experimental-external-sensor).
 Validate temperature readings against a reference thermometer in the assembled box, including the effect of sensor
 self-heating and placement; agree any temperature offset and acceptance tolerance from the manufacturer guidance
 and measured results before evaluating temperature alerts.
@@ -67,10 +66,10 @@ requiring the user to open the web application.
 | Single-colour LED | Off for Normal; steadily lit for Warning or Alert; distinct blinking for sensor failure | Visible without opening the app; local feedback continues without Wi-Fi | Does not distinguish Warning from Alert; an unlit LED does not prove working power or acceptable conditions |
 | Buzzer            | Provides an audible alert when urgent attention is required                             | Can attract attention even when the user is not looking at the box      | Should only be used for important alerts to avoid unnecessary distraction                                   |
 
-The system will combine colour with clear text in the web application. This supports usability and avoids relying on
+The interface combines colour with clear text in the web application. This supports usability and avoids relying on
 colour alone.
 
-## 5. Proposed system behaviour
+## 5. Behaviour with the demo profile
 
 1. The SCD-41 measures the temperature inside the Controlled Drug Box at regular intervals.
 
@@ -83,11 +82,11 @@ colour alone.
 5. From 24°C through 25°C, the single-colour LED is steadily lit (Warning); the system sends an early phone warning when
    connected and permission is granted.
 
-6. Above 25°C or at or below the agreed 0°C lower threshold, the LED remains steadily lit (Alert); the optional buzzer
-   sounds if implemented, and a phone alert is sent when connected and permitted.
+6. Above 25°C or at or below the agreed 0°C lower threshold, the LED remains steadily lit (Alert); the passive buzzer
+   sounds, and the backend queues a phone alert for eligible subscriptions on a fresh transition.
 
-7. If FR-13 is implemented, the system estimates excursion start, duration and maximum temperature from recorded
-   observations; gaps and errors break the summary.
+7. The Alerts view estimates excursion durations and shows the highest temperature of a high Alert or the lowest
+   temperature of a low Alert. Gaps and sensor errors break the period.
 
 8. The web application allows the user to review the current status and historical excursion data.
 
@@ -101,7 +100,7 @@ time. The Advanced Paramedic does not need to perform regular manual checks whil
 single-colour LED is off for Normal, steadily lit for Warning or Alert, and blinks distinctly on sensor failure. An
 unlit LED alone does not prove acceptable conditions or working power. When connected and notification permission is
 granted, the system sends an early warning as the temperature approaches the configured upper limit and an alert when it
-exceeds 25°C or falls to or below the agreed 0°C lower threshold. The optional buzzer sounds on Alert if implemented.
+exceeds 25°C or falls to or below the agreed 0°C lower threshold. The passive buzzer sounds on Alert.
 The application distinguishes Normal, Warning and Alert using text, symbols and green, amber and red colours. The
 prototype
 records observations for review; it does not cool the box automatically.
