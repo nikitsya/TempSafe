@@ -31,7 +31,7 @@ def push_worker(monkeypatch, request):
     if missing := getattr(request, "param", None):
         monkeypatch.delenv("WEB_PUSH_" + missing)
     worker = AsyncMock()
-    monkeypatch.setattr("tempsafe.main.run_worker", worker)
+    monkeypatch.setattr("tempsafe.lifespan.run_worker", worker)
     return worker
 
 
